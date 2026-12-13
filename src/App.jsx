@@ -13,8 +13,7 @@ import {
   Camera,
   Stamp,
   Receipt,
-  BarChart3,
-  Award,
+  Trophy,
   Clock,
   ShieldCheck,
   X,
@@ -23,10 +22,17 @@ import {
   Check,
   Cloud,
   CloudOff,
+  LogOut,
+  UserPlus,
+  Users,
+  Lock,
+  Mail,
+  User,
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 
-const STORAGE_KEY = 'friend_review_ledger_v1';
+const STORAGE_KEY = 'friend_review_peer_ledger_v2';
+const LOCAL_USER_KEY = 'friend_review_local_user_v1';
 
 const CATEGORIES = [
   {
@@ -111,7 +117,8 @@ function getInitialKioskSessionFromURL() {
 
   return {
     title: params.get('title') || matchedCat.defaultTitle,
-    hostName: params.get('host') || 'Host',
+    subjectName: params.get('subject') || params.get('host') || '',
+    subjectId: params.get('subjectId') || null,
     categoryId: matchedCat.id,
     criteria: parsedCriteria.length > 0 ? parsedCriteria : matchedCat.defaultCriteria,
   };
@@ -120,7 +127,21 @@ function getInitialKioskSessionFromURL() {
 export default function App() {
   const initialSharedSession = useMemo(() => getInitialKioskSessionFromURL(), []);
 
-  // Navigation: 'create' | 'kiosk' | 'ledger' | 'telemetry'
+  // Auth & Profile state
+  const [authLoading, setAuthLoading] = useState(Boolean(supabase));
+  const [currentUser, setCurrentUser] = useState(null); // { id, email, displayName, handle }
+  const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authDisplayName, setAuthDisplayName] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [authNotice, setAuthNotice] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+
+  // Registered directory of friends
+  const [profiles, setProfiles] = useState([]);
+
+  // Navigation: 'create' | 'kiosk' | 'ledger' | 'leaderboard'
   const [activeTab, setActiveTab] = useState(initialSharedSession ? 'kiosk' : 'create');
 
   // Persisted reviews ledger
@@ -133,14 +154,14 @@ export default function App() {
     }
   });
 
-  // Cloud sync status
   const [cloudStatus, setCloudStatus] = useState(supabase ? 'syncing' : 'offline');
 
-  // Active session configuration
+  // Active session configuration (auditing a friend)
   const [sessionConfig, setSessionConfig] = useState(
     initialSharedSession || {
       title: 'Point-to-Point Transit',
-      hostName: 'Host',
+      subjectName: '',
+      subjectId: null,
       categoryId: 'chauffeur',
       criteria: ['Braking Smoothness', 'Aux Cord Judgment', 'Route Navigation'],
     }
@@ -153,41 +174,112 @@ export default function App() {
   const [criteriaScores, setCriteriaScores] = useState({});
   const [comment, setComment] = useState('');
   const [selectedTip, setSelectedTip] = useState('1x Coffee');
-  const [proofMode, setProofMode] = useState('stamp'); // 'stamp' | 'photo'
+  const [proofMode, setProofMode] = useState('stamp');
   const [selectedStamp, setSelectedStamp] = useState(STAMP_OPTIONS[0]);
   const [proofPhoto, setProofPhoto] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Receipt modal
+  // Ledger filter & receipt modal
+  const [ledgerFilter, setLedgerFilter] = useState('all'); // 'all' | 'about_me' | 'by_me'
   const [selectedReceipt, setSelectedReceipt] = useState(null);
 
-  // 1. Load reviews from Supabase on initial mount
+  // 1. Initialize Auth Session
+  useEffect(() => {
+    if (!supabase) {
+      try {
+        const savedLocalUser = localStorage.getItem(LOCAL_USER_KEY);
+        if (savedLocalUser) setCurrentUser(JSON.parse(savedLocalUser));
+      } catch {
+        // ignore
+      }
+      setAuthLoading(false);
+      return;
+    }
+
+    let active = true;
+
+    async function hydrateUser(sessionUser) {
+      if (!sessionUser) {
+        if (active) {
+          setCurrentUser(null);
+          setAuthLoading(false);
+        }
+        return;
+      }
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', sessionUser.id)
+        .maybeSingle();
+
+      const fallbackName =
+        sessionUser.user_metadata?.display_name ||
+        sessionUser.email?.split('@')[0] ||
+        'Member';
+
+      if (active) {
+        setCurrentUser({
+          id: sessionUser.id,
+          email: sessionUser.email,
+          displayName: profile?.display_name || fallbackName,
+          handle:
+            profile?.handle ||
+            `@${fallbackName.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
+        });
+        setAuthLoading(false);
+      }
+    }
+
+    supabase.auth.getSession().then(({ data }) => {
+      hydrateUser(data?.session?.user ?? null);
+    });
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      hydrateUser(session?.user ?? null);
+    });
+
+    return () => {
+      active = false;
+      authListener?.subscription?.unsubscribe();
+    };
+  }, []);
+
+  // 2. Load Cloud Profiles & Reviews
   useEffect(() => {
     let active = true;
 
-    async function loadCloudReviews() {
+    async function loadCloudData() {
       if (!supabase) {
         setCloudStatus('offline');
         return;
       }
 
       setCloudStatus('syncing');
-      const { data, error } = await supabase
-        .from('reviews')
-        .select('*')
-        .order('created_at', { ascending: false });
+
+      const [reviewsRes, profilesRes] = await Promise.all([
+        supabase.from('reviews').select('*').order('created_at', { ascending: false }),
+        supabase.from('profiles').select('*').order('display_name', { ascending: true }),
+      ]);
 
       if (!active) return;
 
-      if (error || !data) {
+      if (!profilesRes.error && profilesRes.data) {
+        setProfiles(profilesRes.data);
+      }
+
+      if (reviewsRes.error || !reviewsRes.data) {
         setCloudStatus('error');
         return;
       }
 
-      const formatted = data.map((row) => ({
+      const formatted = reviewsRes.data.map((row) => ({
         id: row.id,
         sessionTitle: row.session_title,
-        hostName: row.host_name,
+        subjectName: row.host_name,
+        subjectId: row.subject_id ?? null,
+        reviewerName: row.reviewer_name ?? 'Anonymous',
+        reviewerId: row.reviewer_id ?? null,
         category: row.category,
         overallStars: row.overall_stars,
         criteriaScores: row.criteria_scores ?? {},
@@ -207,22 +299,21 @@ export default function App() {
       setCloudStatus('connected');
     }
 
-    loadCloudReviews();
+    loadCloudData();
     return () => {
       active = false;
     };
-  }, []);
+  }, [currentUser]);
 
-  // 2. Keep localStorage synchronized as offline fallback
+  // 3. Persist localStorage fallback
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(reviews));
     } catch {
-      // Ignore storage quota / private mode issues
+      // ignore
     }
   }, [reviews]);
 
-  // Initialize default criteria scores whenever session criteria change
   useEffect(() => {
     const initialScores = {};
     sessionConfig.criteria.forEach((c) => {
@@ -231,18 +322,113 @@ export default function App() {
     setCriteriaScores(initialScores);
   }, [sessionConfig.criteria]);
 
+  // Auth Handlers
+  const handleAuthSubmit = async (e) => {
+    e.preventDefault();
+    setAuthError('');
+    setAuthNotice('');
+    setAuthBusy(true);
+
+    const cleanEmail = authEmail.trim();
+    const cleanName = authDisplayName.trim() || cleanEmail.split('@')[0] || 'Friend';
+
+    // Offline / unconfigured local login fallback
+    if (!supabase) {
+      const localProfile = {
+        id: `local-${Date.now()}`,
+        email: cleanEmail || 'local@friendreview.app',
+        displayName: cleanName,
+        handle: `@${cleanName.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
+      };
+      localStorage.setItem(LOCAL_USER_KEY, JSON.stringify(localProfile));
+      setCurrentUser(localProfile);
+      setAuthBusy(false);
+      return;
+    }
+
+    try {
+      if (authMode === 'register') {
+        if (!authDisplayName.trim()) {
+          setAuthError('Enter your name so friends know who is reviewing them.');
+          setAuthBusy(false);
+          return;
+        }
+
+        const { data, error } = await supabase.auth.signUp({
+          email: cleanEmail,
+          password: authPassword,
+          options: {
+            data: { display_name: cleanName },
+          },
+        });
+
+        if (error) throw error;
+
+        if (data?.user) {
+          const baseHandle = cleanName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'user';
+          const uniqueHandle = `@${baseHandle}${Math.floor(10 + Math.random() * 89)}`;
+
+          await supabase.from('profiles').upsert([
+            {
+              id: data.user.id,
+              display_name: cleanName,
+              handle: uniqueHandle,
+            },
+          ]);
+
+          if (!data.session) {
+            setAuthNotice(
+              'Account created! Check your email inbox to confirm your address before signing in.'
+            );
+          }
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password: authPassword,
+        });
+        if (error) throw error;
+      }
+    } catch (err) {
+      setAuthError(err.message || 'Authentication failed.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    localStorage.removeItem(LOCAL_USER_KEY);
+    setCurrentUser(null);
+  };
+
   const currentCategory = useMemo(
     () => CATEGORIES.find((c) => c.id === sessionConfig.categoryId) || CATEGORIES[0],
     [sessionConfig.categoryId]
   );
 
-  // Handlers for Session Builder
+  // Friend directory excluding current user (so you pick friends to audit)
+  const peerRoster = useMemo(() => {
+    return profiles.filter((p) => p.id !== currentUser?.id);
+  }, [profiles, currentUser]);
+
+  // Session Builder Handlers
   const handleSelectCategory = (cat) => {
     setSessionConfig((prev) => ({
       ...prev,
       categoryId: cat.id,
       title: cat.defaultTitle,
       criteria: [...cat.defaultCriteria],
+    }));
+  };
+
+  const handleSelectFriend = (profile) => {
+    setSessionConfig((prev) => ({
+      ...prev,
+      subjectName: profile.display_name,
+      subjectId: profile.id,
     }));
   };
 
@@ -270,6 +456,10 @@ export default function App() {
   };
 
   const launchKiosk = () => {
+    if (!sessionConfig.subjectName.trim()) {
+      alert('Enter or select which friend you are reviewing first.');
+      return;
+    }
     setOverallStars(5);
     const resetScores = {};
     sessionConfig.criteria.forEach((c) => {
@@ -285,11 +475,15 @@ export default function App() {
   };
 
   const handleCopyShareLink = async () => {
+    const targetName = sessionConfig.subjectName.trim() || 'Friend';
     const url = new URL(window.location.origin + window.location.pathname);
     url.searchParams.set('kiosk', '1');
     url.searchParams.set('cat', sessionConfig.categoryId);
     url.searchParams.set('title', sessionConfig.title.trim() || currentCategory.defaultTitle);
-    url.searchParams.set('host', sessionConfig.hostName.trim() || 'Host');
+    url.searchParams.set('subject', targetName);
+    if (sessionConfig.subjectId) {
+      url.searchParams.set('subjectId', sessionConfig.subjectId);
+    }
     url.searchParams.set('criteria', sessionConfig.criteria.join('|'));
 
     try {
@@ -301,7 +495,6 @@ export default function App() {
     }
   };
 
-  // Photo upload handler (compresses lightly via canvas to stay small for DB storage)
   const handlePhotoUpload = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -323,7 +516,7 @@ export default function App() {
     reader.readAsDataURL(file);
   };
 
-  // Submit Kiosk Review
+  // Submit Peer Review
   const handleCompleteReview = async (e) => {
     e.preventDefault();
     if (isSubmitting) return;
@@ -331,10 +524,16 @@ export default function App() {
 
     const receiptId = `FR-${Math.floor(1000 + Math.random() * 9000)}`;
     const now = new Date();
+    const subjectNameClean = sessionConfig.subjectName.trim() || 'Unnamed Friend';
+    const reviewerNameClean = currentUser?.displayName || 'Guest Auditor';
+
     const newReview = {
       id: receiptId,
       sessionTitle: sessionConfig.title.trim() || currentCategory.defaultTitle,
-      hostName: sessionConfig.hostName.trim() || 'Host',
+      subjectName: subjectNameClean,
+      subjectId: sessionConfig.subjectId || null,
+      reviewerName: reviewerNameClean,
+      reviewerId: currentUser?.id || null,
       category: currentCategory.label,
       overallStars,
       criteriaScores: { ...criteriaScores },
@@ -350,16 +549,17 @@ export default function App() {
       }),
     };
 
-    // Optimistically update UI
     setReviews((prev) => [newReview, ...prev]);
 
-    // Sync to Supabase if configured
     if (supabase) {
       const { error } = await supabase.from('reviews').insert([
         {
           id: newReview.id,
           session_title: newReview.sessionTitle,
-          host_name: newReview.hostName,
+          host_name: newReview.subjectName,
+          subject_id: newReview.subjectId,
+          reviewer_id: newReview.reviewerId,
+          reviewer_name: newReview.reviewerName,
           category: newReview.category,
           overall_stars: newReview.overallStars,
           criteria_scores: newReview.criteriaScores,
@@ -373,7 +573,6 @@ export default function App() {
       setCloudStatus(error ? 'error' : 'connected');
     }
 
-    // Clear ?kiosk=1 query param from address bar after submission so reload opens full app
     if (window.location.search.includes('kiosk=1')) {
       window.history.replaceState({}, '', window.location.pathname);
     }
@@ -383,119 +582,317 @@ export default function App() {
     setActiveTab('ledger');
   };
 
-  // Telemetry Analytics
-  const telemetry = useMemo(() => {
-    const total = reviews.length;
-    if (total === 0) {
-      return {
-        avgRating: '0.00',
-        totalSessions: 0,
-        fiveStarRate: 0,
-        topCategory: 'None Yet',
-      };
+  // Filtered Audit Log
+  const filteredReviews = useMemo(() => {
+    if (!currentUser) return reviews;
+    if (ledgerFilter === 'about_me') {
+      return reviews.filter(
+        (r) =>
+          r.subjectId === currentUser.id ||
+          r.subjectName.toLowerCase() === currentUser.displayName.toLowerCase()
+      );
     }
-    const sum = reviews.reduce((acc, r) => acc + r.overallStars, 0);
-    const fiveStars = reviews.filter((r) => r.overallStars === 5).length;
+    if (ledgerFilter === 'by_me') {
+      return reviews.filter(
+        (r) =>
+          r.reviewerId === currentUser.id ||
+          r.reviewerName.toLowerCase() === currentUser.displayName.toLowerCase()
+      );
+    }
+    return reviews;
+  }, [reviews, ledgerFilter, currentUser]);
 
-    const catCounts = {};
+  // Friend Group Leaderboard
+  const leaderboard = useMemo(() => {
+    const map = {};
+
     reviews.forEach((r) => {
-      catCounts[r.category] = (catCounts[r.category] || 0) + 1;
+      const key = r.subjectId || r.subjectName.trim().toLowerCase();
+      if (!map[key]) {
+        map[key] = {
+          key,
+          name: r.subjectName.trim(),
+          totalStars: 0,
+          count: 0,
+          fiveStars: 0,
+          categories: {},
+        };
+      }
+      map[key].totalStars += r.overallStars;
+      map[key].count += 1;
+      if (r.overallStars === 5) map[key].fiveStars += 1;
+      map[key].categories[r.category] = (map[key].categories[r.category] || 0) + 1;
     });
-    const topCategory = Object.entries(catCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'None Yet';
 
-    return {
-      avgRating: (sum / total).toFixed(2),
-      totalSessions: total,
-      fiveStarRate: Math.round((fiveStars / total) * 100),
-      topCategory,
-    };
+    return Object.values(map)
+      .map((entry) => {
+        const avg = entry.totalStars / entry.count;
+        const topCat =
+          Object.entries(entry.categories).sort((a, b) => b[1] - a[1])[0]?.[0] || 'General';
+        return {
+          ...entry,
+          avgRating: avg.toFixed(2),
+          numericAvg: avg,
+          fiveStarRate: Math.round((entry.fiveStars / entry.count) * 100),
+          topCategory: topCat,
+        };
+      })
+      .sort((a, b) => b.numericAvg - a.numericAvg || b.count - a.count);
   }, [reviews]);
 
-  const badges = useMemo(() => {
-    const total = reviews.length;
-    const avg = parseFloat(telemetry.avgRating);
-    const chauffeurCount = reviews.filter((r) => r.category === 'Chauffeur Duty').length;
-    const photoCount = reviews.filter((r) => Boolean(r.proofPhoto)).length;
+  // Loading Screen
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center">
+        <div className="flex items-center gap-2 text-xs font-mono text-emerald-400">
+          <RotateCcw className="w-4 h-4 animate-spin" />
+          <span>AUTHENTICATING PROTOCOL...</span>
+        </div>
+      </div>
+    );
+  }
 
-    return [
-      {
-        title: 'First Audit Logged',
-        desc: 'Complete 1 verified session',
-        unlocked: total >= 1,
-      },
-      {
-        title: '5-Star Designated Driver',
-        desc: 'Log 2+ Chauffeur sessions',
-        unlocked: chauffeurCount >= 2,
-      },
-      {
-        title: 'Ironclad Alibi',
-        desc: 'Attach photo proof to a receipt',
-        unlocked: photoCount >= 1,
-      },
-      {
-        title: 'Elite Reputation',
-        desc: 'Maintain 4.8+ avg across 3+ sessions',
-        unlocked: total >= 3 && avg >= 4.8,
-      },
-    ];
-  }, [reviews, telemetry.avgRating]);
+  // Register / Login Gate (Bypassed only if opening a direct ?kiosk=1 link)
+  if (!currentUser && !initialSharedSession) {
+    return (
+      <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col items-center justify-center px-4 selection:bg-emerald-500/30">
+        <div className="w-full max-w-sm space-y-6">
+          <div className="text-center space-y-2">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mx-auto">
+              <ShieldCheck className="w-6 h-6 text-emerald-400" />
+            </div>
+            <h1 className="text-xl font-bold tracking-tight text-white">FRIEND REVIEW</h1>
+            <p className="text-xs text-zinc-400">
+              Sign in to audit your friends, mint verified receipts, and climb the group leaderboard.
+            </p>
+          </div>
+
+          <div className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-5 space-y-4">
+            {/* Mode Switcher */}
+            <div className="grid grid-cols-2 bg-zinc-950 p-1 rounded-xl border border-zinc-800">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('login');
+                  setAuthError('');
+                  setAuthNotice('');
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  authMode === 'login' ? 'bg-zinc-800 text-white' : 'text-zinc-500'
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('register');
+                  setAuthError('');
+                  setAuthNotice('');
+                }}
+                className={`py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  authMode === 'register' ? 'bg-zinc-800 text-white' : 'text-zinc-500'
+                }`}
+              >
+                Create Account
+              </button>
+            </div>
+
+            <form onSubmit={handleAuthSubmit} className="space-y-3.5">
+              {authMode === 'register' && (
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                    Your Name / Handle
+                  </label>
+                  <div className="relative">
+                    <User className="w-4 h-4 text-zinc-500 absolute left-3 top-3" />
+                    <input
+                      type="text"
+                      required
+                      value={authDisplayName}
+                      onChange={(e) => setAuthDisplayName(e.target.value)}
+                      placeholder="e.g. Jordan"
+                      className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-9 pr-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                  Email
+                </label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-zinc-500 absolute left-3 top-3" />
+                  <input
+                    type="email"
+                    required
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-9 pr-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                  Password
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-zinc-500 absolute left-3 top-3" />
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    placeholder="Min 6 characters"
+                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-9 pr-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
+              </div>
+
+              {authNotice && (
+                <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs rounded-xl p-3">
+                  {authNotice}
+                </div>
+              )}
+
+              {authError && (
+                <div className="bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs rounded-xl p-3">
+                  {authError}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={authBusy}
+                className="w-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-zinc-950 font-bold py-3 rounded-xl flex items-center justify-center gap-2 text-sm transition-all cursor-pointer"
+              >
+                {authMode === 'register' ? (
+                  <>
+                    <UserPlus className="w-4 h-4" />
+                    <span>{authBusy ? 'Creating Profile...' : 'Register & Enter'}</span>
+                  </>
+                ) : (
+                  <>
+                    <ArrowRight className="w-4 h-4" />
+                    <span>{authBusy ? 'Signing In...' : 'Sign In'}</span>
+                  </>
+                )}
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col items-center selection:bg-emerald-500/30">
       {/* Top App Bar */}
-      <header className="w-full max-w-md border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-md sticky top-0 z-30 px-4 py-3.5 flex items-center justify-between">
+      <header className="w-full max-w-md border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-md sticky top-0 z-30 px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
           </div>
           <div>
             <h1 className="text-sm font-bold tracking-tight text-white">FRIEND REVIEW</h1>
-            <p className="text-[10px] font-mono uppercase tracking-widest text-zinc-500">
-              Verifiable Satisfaction Protocol
+            <p className="text-[10px] font-mono text-zinc-400">
+              {currentUser ? `Signed in as ${currentUser.displayName}` : 'Guest Kiosk Session'}
             </p>
           </div>
         </div>
 
-        {/* Cloud Sync Pill */}
-        <div
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono border ${
-            cloudStatus === 'connected'
-              ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400'
-              : cloudStatus === 'syncing'
-              ? 'bg-amber-500/10 border-amber-500/25 text-amber-400'
-              : 'bg-zinc-900 border-zinc-800 text-zinc-400'
-          }`}
-        >
-          {cloudStatus === 'connected' ? (
-            <>
+        <div className="flex items-center gap-2">
+          <div
+            className={`flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-mono border ${
+              cloudStatus === 'connected'
+                ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400'
+                : cloudStatus === 'syncing'
+                ? 'bg-amber-500/10 border-amber-500/25 text-amber-400'
+                : 'bg-zinc-900 border-zinc-800 text-zinc-400'
+            }`}
+          >
+            {cloudStatus === 'connected' ? (
               <Cloud className="w-3 h-3" />
-              <span>CLOUD SYNC</span>
-            </>
-          ) : cloudStatus === 'syncing' ? (
-            <>
+            ) : cloudStatus === 'syncing' ? (
               <RotateCcw className="w-3 h-3 animate-spin" />
-              <span>SYNCING</span>
-            </>
-          ) : (
-            <>
+            ) : (
               <CloudOff className="w-3 h-3" />
-              <span>LOCAL MODE</span>
-            </>
+            )}
+          </div>
+
+          {currentUser && (
+            <button
+              type="button"
+              onClick={handleSignOut}
+              title="Sign Out"
+              className="p-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
           )}
         </div>
       </header>
 
       {/* Main Content Container */}
       <main className="w-full max-w-md flex-1 px-4 pt-5 pb-28">
-        {/* TAB 1: NEW SESSION GENERATOR */}
+        {/* TAB 1: REVIEW A FRIEND */}
         {activeTab === 'create' && (
           <div className="space-y-5">
             <div>
-              <h2 className="text-lg font-semibold text-white">Configure Audit Session</h2>
+              <h2 className="text-lg font-semibold text-white">Review a Friend</h2>
               <p className="text-xs text-zinc-400 mt-0.5">
-                Set your service parameters, then hand over the kiosk or send a direct link.
+                Select who is under evaluation, pick a service category, and score their performance.
               </p>
+            </div>
+
+            {/* Friend Target Picker */}
+            <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-mono uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5 text-emerald-400" />
+                  Friend Being Reviewed
+                </label>
+              </div>
+
+              {peerRoster.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {peerRoster.map((friend) => {
+                    const selected = sessionConfig.subjectId === friend.id;
+                    return (
+                      <button
+                        key={friend.id}
+                        type="button"
+                        onClick={() => handleSelectFriend(friend)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-all cursor-pointer ${
+                          selected
+                            ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
+                            : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:border-zinc-700'
+                        }`}
+                      >
+                        {friend.display_name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <input
+                type="text"
+                value={sessionConfig.subjectName}
+                onChange={(e) =>
+                  setSessionConfig({
+                    ...sessionConfig,
+                    subjectName: e.target.value,
+                    subjectId: null,
+                  })
+                }
+                placeholder="Type any friend's name (e.g. Alex, Sam...)"
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500"
+              />
             </div>
 
             {/* Category Selector */}
@@ -512,7 +909,7 @@ export default function App() {
                       key={cat.id}
                       type="button"
                       onClick={() => handleSelectCategory(cat)}
-                      className={`flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all ${
+                      className={`flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all cursor-pointer ${
                         active
                           ? 'bg-zinc-900 border-emerald-500/60 ring-1 ring-emerald-500/30'
                           : 'bg-zinc-900/40 border-zinc-800/80 hover:border-zinc-700'
@@ -528,41 +925,25 @@ export default function App() {
               </div>
             </div>
 
-            {/* Session Details */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <label className="text-xs font-mono uppercase tracking-wider text-zinc-400">
-                  Session Title
-                </label>
-                <input
-                  type="text"
-                  value={sessionConfig.title}
-                  onChange={(e) => setSessionConfig({ ...sessionConfig, title: e.target.value })}
-                  placeholder="e.g. Late Night Lift"
-                  className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-mono uppercase tracking-wider text-zinc-400">
-                  Host / Provider
-                </label>
-                <input
-                  type="text"
-                  value={sessionConfig.hostName}
-                  onChange={(e) => setSessionConfig({ ...sessionConfig, hostName: e.target.value })}
-                  placeholder="Your Name"
-                  className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500"
-                />
-              </div>
+            {/* Session Title */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-mono uppercase tracking-wider text-zinc-400">
+                Session / Incident Title
+              </label>
+              <input
+                type="text"
+                value={sessionConfig.title}
+                onChange={(e) => setSessionConfig({ ...sessionConfig, title: e.target.value })}
+                placeholder="e.g. Airport Dropoff at 5 AM"
+                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500"
+              />
             </div>
 
             {/* Custom Evaluation Rubric */}
             <div className="space-y-2.5 bg-zinc-900/50 border border-zinc-800/80 rounded-2xl p-4">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-mono uppercase tracking-wider text-zinc-400">
-                  Evaluation Rubric ({sessionConfig.criteria.length}/5)
-                </label>
-              </div>
+              <label className="text-xs font-mono uppercase tracking-wider text-zinc-400 block">
+                Evaluation Rubric ({sessionConfig.criteria.length}/5)
+              </label>
 
               <div className="space-y-2">
                 {sessionConfig.criteria.map((item) => (
@@ -575,7 +956,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => handleRemoveCriterion(item)}
-                        className="text-zinc-500 hover:text-rose-400 transition-colors"
+                        className="text-zinc-500 hover:text-rose-400 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -595,7 +976,7 @@ export default function App() {
                   />
                   <button
                     type="submit"
-                    className="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1 transition-colors"
+                    className="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Add
@@ -611,7 +992,7 @@ export default function App() {
                 onClick={launchKiosk}
                 className="w-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-500/10 cursor-pointer"
               >
-                <span>Launch Kiosk Mode</span>
+                <span>Start Friend Evaluation</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 
@@ -623,12 +1004,12 @@ export default function App() {
                 {copiedLink ? (
                   <>
                     <Check className="w-4 h-4 text-emerald-400" />
-                    <span className="text-emerald-400">Direct Kiosk Link Copied!</span>
+                    <span className="text-emerald-400">Shareable Audit Link Copied!</span>
                   </>
                 ) : (
                   <>
                     <Share2 className="w-4 h-4 text-zinc-400" />
-                    <span>Copy Shareable Kiosk Link</span>
+                    <span>Copy Group Voting Link for This Friend</span>
                   </>
                 )}
               </button>
@@ -636,19 +1017,19 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 2: PASSENGER RATING KIOSK */}
+        {/* TAB 2: EVALUATION TERMINAL */}
         {activeTab === 'kiosk' && (
           <form onSubmit={handleCompleteReview} className="space-y-5">
-            {/* Session Banner */}
             <div className="bg-gradient-to-br from-zinc-900 to-zinc-900/60 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between">
               <div>
                 <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400">
-                  OFFICIAL PASSENGER AUDIT
+                  PEER PERFORMANCE AUDIT
                 </span>
-                <h2 className="text-base font-bold text-white mt-0.5">{sessionConfig.title}</h2>
+                <h2 className="text-base font-bold text-white mt-0.5">
+                  Evaluating: {sessionConfig.subjectName || 'Unnamed Friend'}
+                </h2>
                 <p className="text-xs text-zinc-400">
-                  Provider: <span className="text-zinc-200 font-medium">{sessionConfig.hostName}</span> ·{' '}
-                  {currentCategory.label}
+                  {sessionConfig.title} · {currentCategory.label}
                 </p>
               </div>
               <div className={`p-3 rounded-xl border ${currentCategory.bg}`}>
@@ -656,10 +1037,28 @@ export default function App() {
               </div>
             </div>
 
+            {!sessionConfig.subjectName.trim() && (
+              <div className="space-y-1.5">
+                <label className="text-xs font-mono uppercase tracking-wider text-amber-400 block">
+                  Who are you reviewing?
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={sessionConfig.subjectName}
+                  onChange={(e) =>
+                    setSessionConfig({ ...sessionConfig, subjectName: e.target.value })
+                  }
+                  placeholder="Enter friend's name"
+                  className="w-full bg-zinc-900 border border-amber-500/40 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500"
+                />
+              </div>
+            )}
+
             {/* Overall Star Rating */}
             <div className="bg-zinc-900/50 border border-zinc-800/80 rounded-2xl p-5 text-center space-y-3">
               <label className="text-xs font-mono uppercase tracking-wider text-zinc-400 block">
-                Overall Service Rating
+                Overall Verdict on {sessionConfig.subjectName || 'Friend'}
               </label>
               <div className="flex items-center justify-center gap-2">
                 {[1, 2, 3, 4, 5].map((star) => (
@@ -720,7 +1119,7 @@ export default function App() {
             {/* Gratuity Selector */}
             <div className="space-y-2">
               <label className="text-xs font-mono uppercase tracking-wider text-zinc-400 block">
-                Complimentary Tip / Tribute
+                Complimentary Tip / Tribute Awarded
               </label>
               <div className="flex flex-wrap gap-2">
                 {TIP_OPTIONS.map((tip) => (
@@ -740,11 +1139,11 @@ export default function App() {
               </div>
             </div>
 
-            {/* Mandatory Proof Verification */}
+            {/* Proof Verification */}
             <div className="bg-zinc-900/50 border border-zinc-800/80 rounded-2xl p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-mono uppercase tracking-wider text-zinc-400">
-                  Proof of Rating (Anti-Dispute)
+                  Proof of Audit
                 </label>
                 <div className="flex bg-zinc-950 p-0.5 rounded-lg border border-zinc-800">
                   <button
@@ -822,7 +1221,7 @@ export default function App() {
                 rows={2}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
-                placeholder="Any notable highlights, route commentary, or feedback..."
+                placeholder="Document any heroic saves, questionable driving, or clutch moments..."
                 className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500"
               />
             </div>
@@ -833,41 +1232,63 @@ export default function App() {
               className="w-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-zinc-950 font-bold py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-500/15 cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
-              <span>{isSubmitting ? 'Minting Digital Receipt...' : 'Sign & Mint Digital Receipt'}</span>
+              <span>{isSubmitting ? 'Publishing Receipt...' : 'Publish Friend Review'}</span>
             </button>
           </form>
         )}
 
-        {/* TAB 3: AUDIT LOG / RECEIPTS */}
+        {/* TAB 3: AUDIT FEED */}
         {activeTab === 'ledger' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-semibold text-white">Verified Audit Log</h2>
+                <h2 className="text-lg font-semibold text-white">Friend Audit Feed</h2>
                 <p className="text-xs text-zinc-400">
-                  Cryptographically indisputable receipts ({reviews.length} total)
+                  Public receipts across your friend circle ({filteredReviews.length})
                 </p>
               </div>
             </div>
 
-            {reviews.length === 0 ? (
+            {/* Filter Pills */}
+            {currentUser && (
+              <div className="flex gap-1.5 bg-zinc-900/70 p-1 rounded-xl border border-zinc-800">
+                {[
+                  { id: 'all', label: 'All Feed' },
+                  { id: 'about_me', label: 'About Me' },
+                  { id: 'by_me', label: 'By Me' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setLedgerFilter(tab.id)}
+                    className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                      ledgerFilter === tab.id ? 'bg-zinc-800 text-white' : 'text-zinc-500'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {filteredReviews.length === 0 ? (
               <div className="bg-zinc-900/40 border border-zinc-800/80 rounded-2xl p-8 text-center space-y-3">
                 <Receipt className="w-8 h-8 text-zinc-600 mx-auto" />
-                <p className="text-sm font-medium text-zinc-300">No Verified Audits Yet</p>
+                <p className="text-sm font-medium text-zinc-300">No Audits Found</p>
                 <p className="text-xs text-zinc-500">
-                  Launch a Kiosk Session to collect your first indisputable rating receipt.
+                  Be the first to evaluate a friend and publish an indisputable receipt.
                 </p>
                 <button
                   type="button"
                   onClick={() => setActiveTab('create')}
-                  className="inline-flex items-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-white px-4 py-2 rounded-xl transition-colors"
+                  className="inline-flex items-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-white px-4 py-2 rounded-xl transition-colors cursor-pointer"
                 >
-                  Create First Session
+                  Review a Friend
                 </button>
               </div>
             ) : (
               <div className="space-y-3">
-                {reviews.map((rev) => (
+                {filteredReviews.map((rev) => (
                   <button
                     key={rev.id}
                     type="button"
@@ -877,17 +1298,20 @@ export default function App() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">
-                            #{rev.id}
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                            {rev.subjectName}
                           </span>
                           <span className="text-[11px] text-zinc-500 flex items-center gap-1">
                             <Clock className="w-3 h-3" />
                             {rev.timestamp}
                           </span>
                         </div>
-                        <h3 className="text-sm font-semibold text-white mt-1">{rev.sessionTitle}</h3>
+                        <h3 className="text-sm font-semibold text-white mt-1.5">
+                          {rev.sessionTitle}
+                        </h3>
                         <p className="text-xs text-zinc-400">
-                          {rev.category} · Host: {rev.hostName}
+                          {rev.category} · Reviewed by{' '}
+                          <span className="text-zinc-200">{rev.reviewerName}</span>
                         </p>
                       </div>
 
@@ -907,7 +1331,7 @@ export default function App() {
 
                     <div className="flex items-center justify-between pt-1 text-[11px] font-mono text-emerald-400">
                       <span>✓ {rev.proofStamp}</span>
-                      <span className="text-zinc-500 underline">View Receipt</span>
+                      <span className="text-zinc-500 underline">Receipt #{rev.id}</span>
                     </div>
                   </button>
                 ))}
@@ -916,96 +1340,68 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 4: TELEMETRY DASHBOARD */}
-        {activeTab === 'telemetry' && (
+        {/* TAB 4: SQUAD LEADERBOARD */}
+        {activeTab === 'leaderboard' && (
           <div className="space-y-5">
             <div>
-              <h2 className="text-lg font-semibold text-white">Host Telemetry</h2>
-              <p className="text-xs text-zinc-400">Lifetime performance metrics and unlocked titles</p>
+              <h2 className="text-lg font-semibold text-white">Squad Leaderboard</h2>
+              <p className="text-xs text-zinc-400">
+                Friends ranked by verified average rating and audit volume
+              </p>
             </div>
 
-            {/* KPI Grid */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-4">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-                  Lifetime Rating
-                </span>
-                <div className="flex items-baseline gap-1.5 mt-1">
-                  <span className="text-2xl font-bold text-white">{telemetry.avgRating}</span>
-                  <span className="text-xs text-amber-400">/ 5.0</span>
-                </div>
-              </div>
-
-              <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-4">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-                  Verified Audits
-                </span>
-                <div className="flex items-baseline gap-1.5 mt-1">
-                  <span className="text-2xl font-bold text-emerald-400">
-                    {telemetry.totalSessions}
-                  </span>
-                  <span className="text-xs text-zinc-400">logged</span>
-                </div>
-              </div>
-
-              <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-4">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-                  5-Star Perfection
-                </span>
-                <div className="flex items-baseline gap-1.5 mt-1">
-                  <span className="text-2xl font-bold text-white">{telemetry.fiveStarRate}%</span>
-                </div>
-              </div>
-
-              <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-4">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-                  Top Specialty
-                </span>
-                <p className="text-xs font-semibold text-zinc-200 mt-2 truncate">
-                  {telemetry.topCategory}
+            {leaderboard.length === 0 ? (
+              <div className="bg-zinc-900/40 border border-zinc-800/80 rounded-2xl p-8 text-center space-y-2">
+                <Trophy className="w-8 h-8 text-zinc-600 mx-auto" />
+                <p className="text-sm font-medium text-zinc-300">Rankings Unclaimed</p>
+                <p className="text-xs text-zinc-500">
+                  Submit a review on any friend to initialize the standings.
                 </p>
               </div>
-            </div>
-
-            {/* Milestone Badges */}
-            <div className="space-y-2.5">
-              <h3 className="text-xs font-mono uppercase tracking-wider text-zinc-400">
-                Milestone Clearances
-              </h3>
-              <div className="space-y-2">
-                {badges.map((badge) => (
-                  <div
-                    key={badge.title}
-                    className={`flex items-center justify-between p-3.5 rounded-2xl border ${
-                      badge.unlocked
-                        ? 'bg-emerald-500/10 border-emerald-500/30'
-                        : 'bg-zinc-900/30 border-zinc-800/70 opacity-55'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <Award
-                        className={`w-5 h-5 ${
-                          badge.unlocked ? 'text-emerald-400' : 'text-zinc-600'
-                        }`}
-                      />
-                      <div>
-                        <p className="text-xs font-semibold text-white">{badge.title}</p>
-                        <p className="text-[11px] text-zinc-400">{badge.desc}</p>
-                      </div>
-                    </div>
-                    <span
-                      className={`text-[10px] font-mono px-2 py-0.5 rounded ${
-                        badge.unlocked
-                          ? 'bg-emerald-500/20 text-emerald-300'
-                          : 'bg-zinc-800 text-zinc-500'
+            ) : (
+              <div className="space-y-2.5">
+                {leaderboard.map((person, index) => {
+                  const isFirst = index === 0;
+                  return (
+                    <div
+                      key={person.key}
+                      className={`p-4 rounded-2xl border flex items-center justify-between gap-3 ${
+                        isFirst
+                          ? 'bg-gradient-to-r from-amber-500/10 to-zinc-900/80 border-amber-500/35'
+                          : 'bg-zinc-900/60 border-zinc-800'
                       }`}
                     >
-                      {badge.unlocked ? 'UNLOCKED' : 'LOCKED'}
-                    </span>
-                  </div>
-                ))}
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={`w-8 h-8 rounded-xl font-mono text-xs font-bold flex items-center justify-center shrink-0 ${
+                            isFirst
+                              ? 'bg-amber-400 text-zinc-950'
+                              : 'bg-zinc-800 text-zinc-300'
+                          }`}
+                        >
+                          #{index + 1}
+                        </div>
+                        <div className="truncate">
+                          <p className="text-sm font-bold text-white truncate">{person.name}</p>
+                          <p className="text-[11px] text-zinc-400 truncate">
+                            {person.count} {person.count === 1 ? 'audit' : 'audits'} ·{' '}
+                            {person.fiveStarRate}% 5★ · Top: {person.topCategory}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        <div className="flex items-center justify-end gap-1">
+                          <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                          <span className="text-base font-bold text-white">{person.avgRating}</span>
+                        </div>
+                        <span className="text-[10px] font-mono text-zinc-500">/ 5.00</span>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            </div>
+            )}
           </div>
         )}
       </main>
@@ -1013,7 +1409,7 @@ export default function App() {
       {/* Thermal Receipt Modal */}
       {selectedReceipt && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-zinc-100 text-zinc-900 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+          <div className="w-full max-w-sm bg-zinc-100 text-zinc-900 rounded-2xl shadow-2xl overflow-hidden">
             <div className="bg-zinc-900 text-white px-5 py-3.5 flex items-center justify-between">
               <span className="text-xs font-mono tracking-widest uppercase">
                 OFFICIAL AUDIT RECEIPT
@@ -1037,16 +1433,20 @@ export default function App() {
 
               <div className="space-y-1 text-[11px]">
                 <div className="flex justify-between">
+                  <span className="text-zinc-500">SUBJECT:</span>
+                  <span className="font-bold">{selectedReceipt.subjectName}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-zinc-500">REVIEWED BY:</span>
+                  <span>{selectedReceipt.reviewerName}</span>
+                </div>
+                <div className="flex justify-between">
                   <span className="text-zinc-500">SESSION:</span>
-                  <span className="font-bold">{selectedReceipt.sessionTitle}</span>
+                  <span>{selectedReceipt.sessionTitle}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-zinc-500">CATEGORY:</span>
                   <span>{selectedReceipt.category}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-zinc-500">HOST:</span>
-                  <span>{selectedReceipt.hostName}</span>
                 </div>
               </div>
 
@@ -1101,10 +1501,10 @@ export default function App() {
       <nav className="fixed bottom-0 inset-x-0 z-30 bg-zinc-950/95 backdrop-blur-md border-t border-zinc-800/80 flex justify-center">
         <div className="w-full max-w-md grid grid-cols-4 py-2 px-2">
           {[
-            { id: 'create', label: 'New Session', icon: Plus },
-            { id: 'kiosk', label: 'Kiosk', icon: Star },
-            { id: 'ledger', label: 'Audit Log', icon: Receipt },
-            { id: 'telemetry', label: 'Telemetry', icon: BarChart3 },
+            { id: 'create', label: 'Review Friend', icon: Plus },
+            { id: 'kiosk', label: 'Rate', icon: Star },
+            { id: 'ledger', label: 'Feed', icon: Receipt },
+            { id: 'leaderboard', label: 'Rankings', icon: Trophy },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
