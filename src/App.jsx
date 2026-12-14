@@ -1,8 +1,36 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Star, Car, Utensils, HeartHandshake, PackageCheck, Sparkles, Plus, Trash2,
-  ArrowRight, CheckCircle2, Camera, Stamp, Trophy, X, RotateCcw, Share2, Check,
-  Cloud, CloudOff, LogOut, UserPlus, Lock, Mail, User, MessageSquare,
+  Star,
+  Car,
+  Utensils,
+  HeartHandshake,
+  PackageCheck,
+  Sparkles,
+  Plus,
+  Trash2,
+  ArrowRight,
+  CheckCircle2,
+  Camera,
+  Stamp,
+  Receipt,
+  Trophy,
+  Clock,
+  ShieldCheck,
+  X,
+  RotateCcw,
+  Share2,
+  Check,
+  Cloud,
+  CloudOff,
+  LogOut,
+  UserPlus,
+  Users,
+  Lock,
+  Mail,
+  User,
+  Flame,
+  Gift,
+  AlertCircle,
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 
@@ -13,56 +41,66 @@ const CATEGORIES = [
   {
     id: 'chauffeur',
     label: 'Chauffeur Duty',
+    shortLabel: 'Chauffeur',
     icon: Car,
     color: 'text-emerald-400',
-    bg: 'bg-emerald-500/10 border-emerald-500/20',
+    badgeBg: 'bg-emerald-500/12 text-emerald-300 border-emerald-500/25',
+    activeGlow: 'border-emerald-400/70 bg-emerald-500/10 shadow-[0_0_24px_rgba(16,185,129,0.14)]',
     defaultTitle: 'Point-to-Point Transit',
     defaultCriteria: ['Braking Smoothness', 'Aux Cord Judgment', 'Route Navigation'],
   },
   {
     id: 'food',
     label: 'Food & Dining',
+    shortLabel: 'Food & Dining',
     icon: Utensils,
     color: 'text-amber-400',
-    bg: 'bg-amber-500/10 border-amber-500/20',
+    badgeBg: 'bg-amber-500/12 text-amber-300 border-amber-500/25',
+    activeGlow: 'border-amber-400/70 bg-amber-500/10 shadow-[0_0_24px_rgba(251,191,36,0.14)]',
     defaultTitle: 'Culinary Expedition',
     defaultCriteria: ['Spot Selection', 'Bill Split Efficiency', 'Vibe Curation'],
   },
   {
     id: 'support',
     label: 'Moral Support',
+    shortLabel: 'Moral Support',
     icon: HeartHandshake,
     color: 'text-sky-400',
-    bg: 'bg-sky-500/10 border-sky-500/20',
+    badgeBg: 'bg-sky-500/12 text-sky-300 border-sky-500/25',
+    activeGlow: 'border-sky-400/70 bg-sky-500/10 shadow-[0_0_24px_rgba(56,189,248,0.14)]',
     defaultTitle: 'Emergency Vent Session',
     defaultCriteria: ['Active Listening', 'Advice Quality', 'Zero Judgment'],
   },
   {
     id: 'favor',
     label: 'Favor & Logistics',
+    shortLabel: 'Favors',
     icon: PackageCheck,
     color: 'text-purple-400',
-    bg: 'bg-purple-500/10 border-purple-500/20',
+    badgeBg: 'bg-purple-500/12 text-purple-300 border-purple-500/25',
+    activeGlow: 'border-purple-400/70 bg-purple-500/10 shadow-[0_0_24px_rgba(192,132,252,0.14)]',
     defaultTitle: 'Tactical Assistance',
     defaultCriteria: ['Punctuality', 'Execution Speed', 'Attitude Under Pressure'],
   },
   {
     id: 'custom',
     label: 'Custom Audit',
+    shortLabel: 'Custom',
     icon: Sparkles,
     color: 'text-rose-400',
-    bg: 'bg-rose-500/10 border-rose-500/20',
+    badgeBg: 'bg-rose-500/12 text-rose-300 border-rose-500/25',
+    activeGlow: 'border-rose-400/70 bg-rose-500/10 shadow-[0_0_24px_rgba(251,113,133,0.14)]',
     defaultTitle: 'Special Operation',
     defaultCriteria: ['Overall Execution', 'Reliability', 'Entertainment Value'],
   },
 ];
 
 const STAR_LABELS = {
-  1: 'Rough. Would not repeat.',
-  2: 'Below par. Needs work.',
-  3: 'Fine. Did the job.',
-  4: 'Great. Would book again.',
-  5: 'Outstanding. No notes.',
+  1: 'Critical Incident — Should have walked',
+  2: 'Suboptimal — Needs immediate performance review',
+  3: 'Acceptable — Met bare minimum contract terms',
+  4: 'Solid Execution — Minor room for optimization',
+  5: 'God-Tier Service — Zero notes, undeniable excellence',
 };
 
 const TIP_OPTIONS = ['None ($0.00)', '1x Coffee', '1x Snack Run', 'Aux Privileges', 'Eternal Gratitude'];
@@ -73,6 +111,13 @@ const STAMP_OPTIONS = [
   'NO DISPUTES FILED',
   'AUDIT CERTIFIED',
 ];
+
+function getInitials(name = '') {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'FR';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
 function getInitialKioskSessionFromURL() {
   if (typeof window === 'undefined') return null;
@@ -99,94 +144,13 @@ function getInitialKioskSessionFromURL() {
   };
 }
 
-const FR_CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;600;700&display=swap');
-.fr{--bg:#16121d;--surface:#211a2c;--raised:#2d243c;--line:#3a3049;--ink:#f4eff9;--mute:#a99dbb;--accent:#ff6b81;--accent-ink:#2b0a11;--gold:#ffc247;
-  font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column;align-items:center}
-.fr h1,.fr h2,.fr h3,.fr .display{font-family:'Bricolage Grotesque','DM Sans',sans-serif;letter-spacing:-.02em}
-.fr .mute{color:var(--mute)}
-.fr-card{background:var(--surface);border:1px solid var(--line);border-radius:20px}
-.fr-label{font-size:.8rem;font-weight:600;color:var(--mute);display:block}
-.fr-input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:.7rem .85rem;font-size:.9rem;color:var(--ink)}
-.fr-input::placeholder{color:#6d6280}
-.fr-input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
-.fr-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:.5rem;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:.95rem;padding:.9rem 1rem;border-radius:14px;cursor:pointer;transition:filter .15s}
-.fr-btn:hover{filter:brightness(1.08)} .fr-btn:disabled{opacity:.6;cursor:default}
-.fr-ghost{width:100%;display:flex;align-items:center;justify-content:center;gap:.5rem;border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:.875rem;padding:.8rem 1rem;border-radius:14px;cursor:pointer;transition:background .15s}
-.fr-ghost:hover{background:var(--surface)}
-.fr-chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:.4rem .8rem;font-size:.8rem;font-weight:500;display:inline-flex;align-items:center;gap:.45rem;cursor:pointer;transition:background .15s,border-color .15s}
-.fr-chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
-span.fr-chip{cursor:default}
-.fr-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px}
-.fr-seg button{padding:.5rem;border-radius:9px;font-size:.8rem;font-weight:600;color:var(--mute);cursor:pointer}
-.fr-seg button[aria-pressed=true]{background:var(--raised);color:var(--ink)}
-.fr-score{height:38px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--mute);font-weight:700;font-size:.85rem;cursor:pointer;transition:background .12s}
-.fr-score[data-on=true]{background:var(--gold);border-color:var(--gold);color:#2b1c00}
-.fr-cat{display:flex;align-items:center;gap:.65rem;padding:.75rem;border-radius:14px;border:1px solid var(--line);background:var(--surface);text-align:left;font-size:.82rem;font-weight:600;cursor:pointer}
-.fr-cat[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-.fr-header{background:rgba(22,18,29,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.fr-logo{width:32px;height:32px;border-radius:10px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
-.fr-icon-btn{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;color:var(--mute);cursor:pointer}
-.fr-icon-btn:hover{color:var(--ink)}
-.fr-nav{background:rgba(22,18,29,.95);backdrop-filter:blur(10px);border-top:1px solid var(--line)}
-.fr-nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:.45rem 0;font-size:.7rem;font-weight:600;color:var(--mute);cursor:pointer}
-.fr-nav button[aria-current=page]{color:var(--accent)}
-.fr button:focus-visible,.fr a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.fr-error{background:rgba(255,107,129,.12);border:1px solid rgba(255,107,129,.4);color:#ffb3be;border-radius:12px;padding:.65rem .8rem;font-size:.82rem}
-@media (prefers-reduced-motion:reduce){.fr *{transition:none!important;animation:none!important}}
-`;
-
-const sentence = (s = '') => (s ? s.charAt(0) + s.slice(1).toLowerCase() : s);
-
-const AVATAR_HUES = [350, 24, 150, 200, 265, 310];
-
-function Avatar({ name, size = 40 }) {
-  const n = (name || '?').trim() || '?';
-  const hue = AVATAR_HUES[[...n].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_HUES.length];
-  return (
-    <div
-      aria-hidden="true"
-      className="display rounded-full grid place-items-center font-extrabold shrink-0"
-      style={{ width: size, height: size, background: `hsl(${hue} 60% 68%)`, color: '#1a1222', fontSize: size * 0.42 }}
-    >
-      {n[0].toUpperCase()}
-    </div>
-  );
-}
-
-function Stars({ value, size = 14 }) {
-  return (
-    <span className="inline-flex gap-0.5" role="img" aria-label={`${value} out of 5 stars`}>
-      {[1, 2, 3, 4, 5].map((s) => (
-        <Star
-          key={s}
-          style={{ width: size, height: size }}
-          className={s <= value ? 'fill-[#ffc247] text-[#ffc247]' : 'text-[#4a3f5e]'}
-        />
-      ))}
-    </span>
-  );
-}
-
-function Field({ icon: Icon, label, ...rest }) {
-  return (
-    <label className="block">
-      <span className="fr-label">{label}</span>
-      <div className="relative mt-1.5">
-        <Icon className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#a99dbb]" />
-        <input className="fr-input pl-9" {...rest} />
-      </div>
-    </label>
-  );
-}
-
 export default function App() {
   const initialSharedSession = useMemo(() => getInitialKioskSessionFromURL(), []);
 
   // Auth & Profile state
   const [authLoading, setAuthLoading] = useState(Boolean(supabase));
-  const [currentUser, setCurrentUser] = useState(null); // { id, email, displayName, handle }
-  const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
+  const [currentUser, setCurrentUser] = useState(null);
+  const [authMode, setAuthMode] = useState('login');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authDisplayName, setAuthDisplayName] = useState('');
@@ -222,6 +186,7 @@ export default function App() {
       criteria: ['Braking Smoothness', 'Aux Cord Judgment', 'Route Navigation'],
     }
   );
+  const [subjectError, setSubjectError] = useState('');
   const [newCriterion, setNewCriterion] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -236,9 +201,8 @@ export default function App() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Ledger filter & receipt modal
-  const [ledgerFilter, setLedgerFilter] = useState('all'); // 'all' | 'about_me' | 'by_me'
+  const [ledgerFilter, setLedgerFilter] = useState('all');
   const [selectedReceipt, setSelectedReceipt] = useState(null);
-  const [formError, setFormError] = useState('');
 
   // 1. Initialize Auth Session
   useEffect(() => {
@@ -389,7 +353,6 @@ export default function App() {
     const cleanEmail = authEmail.trim();
     const cleanName = authDisplayName.trim() || cleanEmail.split('@')[0] || 'Friend';
 
-    // Offline / unconfigured local login fallback
     if (!supabase) {
       const localProfile = {
         id: `local-${Date.now()}`,
@@ -466,7 +429,6 @@ export default function App() {
     [sessionConfig.categoryId]
   );
 
-  // Friend directory excluding current user (so you pick friends to audit)
   const peerRoster = useMemo(() => {
     return profiles.filter((p) => p.id !== currentUser?.id);
   }, [profiles, currentUser]);
@@ -482,6 +444,7 @@ export default function App() {
   };
 
   const handleSelectFriend = (profile) => {
+    setSubjectError('');
     setSessionConfig((prev) => ({
       ...prev,
       subjectName: profile.display_name,
@@ -514,10 +477,10 @@ export default function App() {
 
   const launchKiosk = () => {
     if (!sessionConfig.subjectName.trim()) {
-      setFormError('Pick a friend or type a name to continue.');
+      setSubjectError('Pick a friend from the roster or type a name before launching the audit.');
       return;
     }
-    setFormError('');
+    setSubjectError('');
     setOverallStars(5);
     const resetScores = {};
     sessionConfig.criteria.forEach((c) => {
@@ -698,116 +661,156 @@ export default function App() {
       .sort((a, b) => b.numericAvg - a.numericAvg || b.count - a.count);
   }, [reviews]);
 
-  // Profile summary for the signed-in user
-  const myStats = useMemo(() => {
-    if (!currentUser) return null;
-    const name = currentUser.displayName.toLowerCase();
-    const about = reviews.filter(
-      (r) => r.subjectId === currentUser.id || r.subjectName.toLowerCase() === name
-    );
-    const given = reviews.filter(
-      (r) => r.reviewerId === currentUser.id || r.reviewerName.toLowerCase() === name
-    );
-    const avg = about.length ? about.reduce((s, r) => s + r.overallStars, 0) / about.length : null;
-    return { received: about.length, given: given.length, avg };
-  }, [reviews, currentUser]);
-
-  const nav = [
-    { id: 'create', label: 'New', icon: Plus },
-    { id: 'kiosk', label: 'Rate', icon: Star },
-    { id: 'ledger', label: 'Feed', icon: MessageSquare },
-    { id: 'leaderboard', label: 'Rankings', icon: Trophy },
-  ];
-
-  // Loading
+  // Loading Screen
   if (authLoading) {
     return (
-      <div className="fr justify-center">
-        <style>{FR_CSS}</style>
-        <RotateCcw className="w-5 h-5 animate-spin text-[#ff6b81]" aria-label="Loading" />
+      <div className="min-h-screen bg-[#070908] text-zinc-100 flex items-center justify-center">
+        <div className="flex items-center gap-2.5 text-xs font-mono tracking-wider text-emerald-400 bg-zinc-900/80 border border-emerald-500/20 px-4 py-2.5 rounded-full">
+          <RotateCcw className="w-4 h-4 animate-spin" />
+          <span>BOOTING FRIEND PROTOCOL...</span>
+        </div>
       </div>
     );
   }
 
-  // Sign in / register
+  // Register / Login Gate
   if (!currentUser && !initialSharedSession) {
     return (
-      <div className="fr justify-center px-5 py-10">
-        <style>{FR_CSS}</style>
-        <div className="w-full max-w-sm">
-          <div className="fr-logo">
-            <Star className="w-4 h-4" fill="currentColor" />
-          </div>
-          <h1 className="text-[2.6rem] font-extrabold leading-[1.02] mt-6">
-            Rate the friends you can't live without.
-          </h1>
-          <p className="mute mt-3 text-[0.95rem] leading-relaxed">
-            Review the rides, dinners, favors and vent sessions. Everyone gets a receipt.
-          </p>
+      <div className="min-h-screen bg-[#070908] text-zinc-100 flex flex-col items-center justify-center px-4 py-10 relative overflow-hidden selection:bg-emerald-500/30">
+        <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-emerald-500/10 blur-3xl" />
 
-          <div className="fr-card p-5 mt-7 space-y-4">
-            <div className="fr-seg">
-              {[
-                ['login', 'Sign in'],
-                ['register', 'Create account'],
-              ].map(([mode, text]) => (
-                <button
-                  key={mode}
-                  type="button"
-                  aria-pressed={authMode === mode}
-                  onClick={() => {
-                    setAuthMode(mode);
-                    setAuthError('');
-                    setAuthNotice('');
-                  }}
-                >
-                  {text}
-                </button>
-              ))}
+        <div className="w-full max-w-sm space-y-6 relative z-10">
+          <div className="text-center space-y-2.5">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500/25 to-zinc-900 border border-emerald-500/40 flex items-center justify-center mx-auto shadow-[0_0_30px_rgba(16,185,129,0.16)]">
+              <ShieldCheck className="w-7 h-7 text-emerald-400" />
+            </div>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-[10px] font-mono uppercase tracking-widest text-emerald-400">
+              <span>Peer Audit Network</span>
+            </div>
+            <h1 className="text-2xl font-black tracking-tight text-white">FRIEND REVIEW</h1>
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              Call out clutch moves, score questionable aux choices, and settle debates with receipts.
+            </p>
+          </div>
+
+          <div className="bg-zinc-900/65 backdrop-blur-xl border border-white/[0.08] rounded-3xl p-5 space-y-4 shadow-2xl">
+            <div className="grid grid-cols-2 bg-zinc-950/90 p-1 rounded-2xl border border-white/[0.06]">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('login');
+                  setAuthError('');
+                  setAuthNotice('');
+                }}
+                className={`py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                  authMode === 'login'
+                    ? 'bg-emerald-500 text-zinc-950 shadow-sm'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('register');
+                  setAuthError('');
+                  setAuthNotice('');
+                }}
+                className={`py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                  authMode === 'register'
+                    ? 'bg-emerald-500 text-zinc-950 shadow-sm'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                Create Account
+              </button>
             </div>
 
             <form onSubmit={handleAuthSubmit} className="space-y-3.5">
               {authMode === 'register' && (
-                <Field
-                  icon={User}
-                  label="Your name"
-                  type="text"
-                  required
-                  value={authDisplayName}
-                  onChange={(e) => setAuthDisplayName(e.target.value)}
-                  placeholder="Jordan"
-                />
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                    Your Name / Handle
+                  </label>
+                  <div className="relative">
+                    <User className="w-4 h-4 text-zinc-500 absolute left-3 top-3" />
+                    <input
+                      type="text"
+                      required
+                      value={authDisplayName}
+                      onChange={(e) => setAuthDisplayName(e.target.value)}
+                      placeholder="e.g. Jordan"
+                      className="w-full bg-zinc-950/80 border border-white/[0.08] rounded-xl pl-9 pr-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-400 transition-colors"
+                    />
+                  </div>
+                </div>
               )}
-              <Field
-                icon={Mail}
-                label="Email"
-                type="email"
-                required
-                value={authEmail}
-                onChange={(e) => setAuthEmail(e.target.value)}
-                placeholder="you@example.com"
-              />
-              <Field
-                icon={Lock}
-                label="Password"
-                type="password"
-                required
-                minLength={6}
-                value={authPassword}
-                onChange={(e) => setAuthPassword(e.target.value)}
-                placeholder="At least 6 characters"
-              />
 
-              {authNotice && <div className="fr-error" style={{ background: 'rgba(255,194,71,.1)', borderColor: 'rgba(255,194,71,.4)', color: '#ffd98a' }}>{authNotice}</div>}
-              {authError && <div className="fr-error">{authError}</div>}
+              <div className="space-y-1">
+                <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                  Email
+                </label>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-zinc-500 absolute left-3 top-3" />
+                  <input
+                    type="email"
+                    required
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="w-full bg-zinc-950/80 border border-white/[0.08] rounded-xl pl-9 pr-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-400 transition-colors"
+                  />
+                </div>
+              </div>
 
-              <button type="submit" disabled={authBusy} className="fr-btn">
-                {authMode === 'register' ? <UserPlus className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
-                <span>
-                  {authMode === 'register'
-                    ? authBusy ? 'Creating account' : 'Create account'
-                    : authBusy ? 'Signing in' : 'Sign in'}
-                </span>
+              <div className="space-y-1">
+                <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                  Password
+                </label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-zinc-500 absolute left-3 top-3" />
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    placeholder="Min 6 characters"
+                    className="w-full bg-zinc-950/80 border border-white/[0.08] rounded-xl pl-9 pr-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-400 transition-colors"
+                  />
+                </div>
+              </div>
+
+              {authNotice && (
+                <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs rounded-xl p-3">
+                  {authNotice}
+                </div>
+              )}
+
+              {authError && (
+                <div className="bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs rounded-xl p-3 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{authError}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={authBusy}
+                className="w-full bg-emerald-400 hover:bg-emerald-300 active:scale-[0.98] disabled:opacity-60 text-zinc-950 font-bold py-3 rounded-2xl flex items-center justify-center gap-2 text-sm transition-all shadow-[0_8px_24px_rgba(52,211,153,0.2)] cursor-pointer"
+              >
+                {authMode === 'register' ? (
+                  <>
+                    <UserPlus className="w-4 h-4" />
+                    <span>{authBusy ? 'Creating Profile...' : 'Register & Enter'}</span>
+                  </>
+                ) : (
+                  <>
+                    <ArrowRight className="w-4 h-4" />
+                    <span>{authBusy ? 'Signing In...' : 'Sign In'}</span>
+                  </>
+                )}
               </button>
             </form>
           </div>
@@ -817,172 +820,273 @@ export default function App() {
   }
 
   return (
-    <div className="fr">
-      <style>{FR_CSS}</style>
+    <div className="min-h-screen bg-[#070908] text-zinc-100 flex flex-col items-center relative overflow-x-clip selection:bg-emerald-500/30">
+      {/* Subtle Ambient Glow */}
+      <div className="pointer-events-none fixed -top-32 left-1/2 -translate-x-1/2 w-[30rem] h-72 rounded-full bg-emerald-500/[0.07] blur-3xl z-0" />
 
-      <header className="fr-header w-full max-w-md sticky top-0 z-30 px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="fr-logo">
-            <Star className="w-4 h-4" fill="currentColor" />
+      {/* Top App Bar */}
+      <header className="w-full max-w-md border-b border-white/[0.07] bg-[#070908]/85 backdrop-blur-xl sticky top-0 z-30 px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-emerald-950/50 border border-emerald-400/30 flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-4 h-4 text-emerald-400" />
           </div>
-          <span className="display text-lg font-extrabold">Friend Review</span>
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <h1 className="text-sm font-extrabold tracking-tight text-white truncate">
+                FRIEND REVIEW
+              </h1>
+              {currentUser?.handle && (
+                <span className="text-[10px] font-mono text-emerald-300/90 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.2 rounded-full truncate">
+                  {currentUser.handle}
+                </span>
+              )}
+            </div>
+            <p className="text-[11px] text-zinc-400 truncate">
+              {currentUser ? `Signed in as ${currentUser.displayName}` : 'Guest Kiosk Session'}
+            </p>
+          </div>
         </div>
-        <div className="flex items-center gap-2.5">
-          <span
-            className="fr-icon-btn"
-            title={cloudStatus === 'connected' ? 'Synced' : cloudStatus === 'syncing' ? 'Syncing' : 'Saved on this device'}
-            style={{ color: cloudStatus === 'connected' ? '#7be0a8' : cloudStatus === 'syncing' ? '#ffc247' : '#a99dbb' }}
+
+        <div className="flex items-center gap-2 shrink-0">
+          <div
+            title={`Cloud status: ${cloudStatus}`}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono border ${
+              cloudStatus === 'connected'
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                : cloudStatus === 'syncing'
+                ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
+                : 'bg-zinc-900 border-zinc-800 text-zinc-400'
+            }`}
           >
             {cloudStatus === 'connected' ? (
-              <Cloud className="w-4 h-4" />
+              <>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <Cloud className="w-3 h-3" />
+              </>
             ) : cloudStatus === 'syncing' ? (
-              <RotateCcw className="w-4 h-4 animate-spin" />
+              <RotateCcw className="w-3 h-3 animate-spin" />
             ) : (
-              <CloudOff className="w-4 h-4" />
+              <CloudOff className="w-3 h-3" />
             )}
-          </span>
+          </div>
+
           {currentUser && (
-            <>
-              <Avatar name={currentUser.displayName} size={32} />
-              <button type="button" onClick={handleSignOut} aria-label="Sign out" className="fr-icon-btn">
-                <LogOut className="w-4 h-4" />
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              title="Sign Out"
+              className="p-2 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 active:scale-95 border border-white/[0.08] text-zinc-400 hover:text-white transition-all cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
           )}
         </div>
       </header>
 
-      <main className="w-full max-w-md flex-1 px-4 pt-6 pb-28">
-        {/* NEW REVIEW */}
+      {/* Main Content Container */}
+      <main className="w-full max-w-md flex-1 px-4 pt-5 pb-28 relative z-10">
+        {/* TAB 1: REVIEW A FRIEND */}
         {activeTab === 'create' && (
           <div className="space-y-6">
-            <div>
-              <h2 className="text-3xl font-extrabold leading-tight">Who are you reviewing?</h2>
-              <p className="mute text-sm mt-1.5">Pick a friend, say what they did, then rate it.</p>
+            <div className="space-y-1">
+              <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400">
+                New Audit Setup
+              </span>
+              <h2 className="text-xl font-extrabold tracking-tight text-white">Review a Friend</h2>
+              <p className="text-xs text-zinc-400 leading-relaxed">
+                Pick who is on the hot seat, lock in a vibe category, and tune the rubric.
+              </p>
             </div>
 
-            <section className="fr-card p-4 space-y-3">
-              {peerRoster.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {peerRoster.map((friend) => (
-                    <button
-                      key={friend.id}
-                      type="button"
-                      aria-pressed={sessionConfig.subjectId === friend.id}
-                      onClick={() => handleSelectFriend(friend)}
-                      className="fr-chip"
-                    >
-                      <Avatar name={friend.display_name} size={20} />
-                      {friend.display_name}
-                    </button>
-                  ))}
-                </div>
-              )}
-              <label className="block">
-                <span className="fr-label">{peerRoster.length > 0 ? 'Or type a name' : 'Friend’s name'}</span>
+            {/* Who & Incident Surface */}
+            <div className="bg-zinc-900/55 border border-white/[0.08] rounded-3xl p-4 space-y-4">
+              <div className="space-y-2.5">
+                <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5 text-emerald-400" />
+                  Friend Being Reviewed
+                </label>
+
+                {peerRoster.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {peerRoster.map((friend) => {
+                      const selected = sessionConfig.subjectId === friend.id;
+                      return (
+                        <button
+                          key={friend.id}
+                          type="button"
+                          onClick={() => handleSelectFriend(friend)}
+                          className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all active:scale-95 cursor-pointer flex items-center gap-1.5 ${
+                            selected
+                              ? 'bg-emerald-400 text-zinc-950 border-emerald-300 font-semibold shadow-[0_0_16px_rgba(52,211,153,0.25)]'
+                              : 'bg-zinc-950/80 border-white/[0.08] text-zinc-300 hover:border-emerald-500/40'
+                          }`}
+                        >
+                          <span
+                            className={`w-4 h-4 rounded-full text-[9px] font-mono font-bold flex items-center justify-center ${
+                              selected ? 'bg-zinc-950/20 text-zinc-950' : 'bg-zinc-800 text-zinc-300'
+                            }`}
+                          >
+                            {getInitials(friend.display_name)}
+                          </span>
+                          <span>{friend.display_name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
                 <input
                   type="text"
-                  className="fr-input mt-1.5"
                   value={sessionConfig.subjectName}
-                  onChange={(e) =>
-                    setSessionConfig({ ...sessionConfig, subjectName: e.target.value, subjectId: null })
-                  }
-                  placeholder="Alex"
+                  onChange={(e) => {
+                    if (subjectError) setSubjectError('');
+                    setSessionConfig({
+                      ...sessionConfig,
+                      subjectName: e.target.value,
+                      subjectId: null,
+                    });
+                  }}
+                  placeholder="Type any friend's name (e.g. Alex, Sam...)"
+                  className={`w-full bg-zinc-950/90 border rounded-2xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none transition-colors ${
+                    subjectError
+                      ? 'border-rose-500/70 focus:border-rose-400'
+                      : 'border-white/[0.08] focus:border-emerald-400'
+                  }`}
                 />
-              </label>
-              {formError && <div className="fr-error">{formError}</div>}
-            </section>
 
-            <section className="space-y-2.5">
-              <h3 className="text-lg font-bold">What did they do?</h3>
-              <div className="grid grid-cols-2 gap-2.5">
+                {subjectError && (
+                  <p className="text-xs text-rose-400 flex items-center gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{subjectError}</span>
+                  </p>
+                )}
+              </div>
+
+              <div className="border-t border-white/[0.06] pt-3.5 space-y-1.5">
+                <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 block">
+                  Session / Incident Title
+                </label>
+                <input
+                  type="text"
+                  value={sessionConfig.title}
+                  onChange={(e) => setSessionConfig({ ...sessionConfig, title: e.target.value })}
+                  placeholder="e.g. Airport Dropoff at 5 AM"
+                  className="w-full bg-zinc-950/90 border border-white/[0.08] rounded-2xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-400 transition-colors"
+                />
+              </div>
+            </div>
+
+            {/* Category Selector */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                  Service Category
+                </label>
+                <span className="text-[11px] text-zinc-500">Tap to load rubric</span>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
                 {CATEGORIES.map((cat) => {
                   const Icon = cat.icon;
+                  const active = sessionConfig.categoryId === cat.id;
                   return (
                     <button
                       key={cat.id}
                       type="button"
-                      aria-pressed={sessionConfig.categoryId === cat.id}
                       onClick={() => handleSelectCategory(cat)}
-                      className="fr-cat"
+                      className={`flex items-center gap-2 px-3.5 py-2.5 rounded-2xl border text-xs font-semibold transition-all active:scale-[0.97] cursor-pointer ${
+                        active
+                          ? cat.activeGlow
+                          : 'bg-zinc-900/45 border-white/[0.07] text-zinc-300 hover:border-white/20 hover:bg-zinc-900/80'
+                      }`}
                     >
-                      <span className={`p-2 rounded-lg border ${cat.bg}`}>
-                        <Icon className={`w-4 h-4 ${cat.color}`} />
-                      </span>
-                      {cat.label}
+                      <Icon className={`w-4 h-4 ${cat.color}`} />
+                      <span>{cat.label}</span>
                     </button>
                   );
                 })}
               </div>
-              <label className="block pt-1">
-                <span className="fr-label">Title</span>
-                <input
-                  type="text"
-                  className="fr-input mt-1.5"
-                  value={sessionConfig.title}
-                  onChange={(e) => setSessionConfig({ ...sessionConfig, title: e.target.value })}
-                  placeholder="Airport drop-off at 5 AM"
-                />
-              </label>
-            </section>
+            </div>
 
-            <section className="fr-card p-4 space-y-3">
-              <div className="flex items-baseline justify-between">
-                <h3 className="text-lg font-bold">What you’ll score</h3>
-                <span className="text-xs mute">{sessionConfig.criteria.length} of 5</span>
+            {/* Custom Evaluation Rubric */}
+            <div className="space-y-3 bg-zinc-900/45 border border-dashed border-white/[0.12] rounded-3xl p-4">
+              <div className="flex items-center justify-between">
+                <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                  Evaluation Rubric
+                </label>
+                <span className="text-[11px] font-mono text-emerald-400">
+                  {sessionConfig.criteria.length} / 5 METRICS
+                </span>
               </div>
-              <ul className="space-y-2">
+
+              <div className="flex flex-wrap gap-2">
                 {sessionConfig.criteria.map((item) => (
-                  <li
+                  <div
                     key={item}
-                    className="flex items-center justify-between rounded-xl px-3 py-2 text-sm bg-[#16121d] border border-[#3a3049]"
+                    className="inline-flex items-center gap-2 bg-zinc-950/90 border border-white/[0.08] rounded-full pl-3.5 pr-2.5 py-1.5 text-xs text-zinc-200"
                   >
                     <span>{item}</span>
                     {sessionConfig.criteria.length > 1 && (
                       <button
                         type="button"
                         onClick={() => handleRemoveCriterion(item)}
-                        aria-label={`Remove ${item}`}
-                        className="mute hover:text-[#ff6b81] cursor-pointer"
+                        title={`Remove ${item}`}
+                        className="text-zinc-500 hover:text-rose-400 transition-colors cursor-pointer"
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
-                  </li>
+                  </div>
                 ))}
-              </ul>
+              </div>
+
               {sessionConfig.criteria.length < 5 && (
-                <form onSubmit={handleAddCriterion} className="flex gap-2">
+                <form onSubmit={handleAddCriterion} className="flex gap-2 pt-1">
                   <input
                     type="text"
-                    className="fr-input"
                     value={newCriterion}
                     onChange={(e) => setNewCriterion(e.target.value)}
-                    placeholder="Add a category, e.g. Snack availability"
+                    placeholder="Add metric (e.g. Snack Availability)"
+                    className="flex-1 bg-zinc-950/90 border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-400 transition-colors"
                   />
-                  <button type="submit" className="fr-chip" style={{ padding: '0 .9rem' }}>
-                    <Plus className="w-4 h-4" />
+                  <button
+                    type="submit"
+                    className="bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-100 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
                     Add
                   </button>
                 </form>
               )}
-            </section>
+            </div>
 
-            <div className="space-y-2.5">
-              <button type="button" onClick={launchKiosk} className="fr-btn">
-                <span>Start review</span>
+            {/* Primary Actions */}
+            <div className="space-y-2.5 pt-1">
+              <button
+                type="button"
+                onClick={launchKiosk}
+                className="w-full bg-gradient-to-r from-emerald-400 to-teal-300 hover:brightness-105 active:scale-[0.98] text-zinc-950 font-extrabold py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 transition-all shadow-[0_10px_28px_rgba(52,211,153,0.22)] cursor-pointer"
+              >
+                <span>Start Friend Evaluation</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
-              <button type="button" onClick={handleCopyShareLink} className="fr-ghost">
+
+              <button
+                type="button"
+                onClick={handleCopyShareLink}
+                className="w-full bg-zinc-900/70 hover:bg-zinc-800/90 active:scale-[0.99] border border-white/[0.08] text-zinc-200 font-medium py-3 px-4 rounded-2xl flex items-center justify-center gap-2 text-xs transition-all cursor-pointer"
+              >
                 {copiedLink ? (
                   <>
-                    <Check className="w-4 h-4 text-[#7be0a8]" />
-                    <span className="text-[#7be0a8]">Link copied</span>
+                    <Check className="w-4 h-4 text-emerald-400" />
+                    <span className="text-emerald-400 font-semibold">
+                      Shareable Audit Link Copied!
+                    </span>
                   </>
                 ) : (
                   <>
-                    <Share2 className="w-4 h-4" />
-                    <span>Copy link so others can rate this friend</span>
+                    <Share2 className="w-4 h-4 text-zinc-400" />
+                    <span>Copy Group Voting Link for This Friend</span>
                   </>
                 )}
               </button>
@@ -990,129 +1094,164 @@ export default function App() {
           </div>
         )}
 
-        {/* RATE */}
+        {/* TAB 2: EVALUATION TERMINAL */}
         {activeTab === 'kiosk' && (
-          <form onSubmit={handleCompleteReview} className="space-y-6">
-            <div className="flex items-center gap-4">
-              <Avatar name={sessionConfig.subjectName || '?'} size={60} />
+          <form onSubmit={handleCompleteReview} className="space-y-5">
+            <div className="relative overflow-hidden bg-gradient-to-br from-zinc-900 via-zinc-900/90 to-emerald-950/30 border border-white/[0.09] rounded-3xl p-4 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-sm mute">Your review of</p>
-                <h2 className="text-3xl font-extrabold leading-tight truncate">
-                  {sessionConfig.subjectName || 'a friend'}
-                </h2>
-                <span className="fr-chip mt-1.5">
-                  <currentCategory.icon className={`w-3.5 h-3.5 ${currentCategory.color}`} />
-                  {sessionConfig.title}
+                <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400">
+                  PEER PERFORMANCE AUDIT
                 </span>
+                <h2 className="text-lg font-extrabold text-white mt-0.5 truncate">
+                  {sessionConfig.subjectName || 'Unnamed Friend'}
+                </h2>
+                <p className="text-xs text-zinc-400 truncate">
+                  {sessionConfig.title} · {currentCategory.label}
+                </p>
+              </div>
+              <div className={`p-3.5 rounded-2xl border shrink-0 ${currentCategory.badgeBg}`}>
+                <currentCategory.icon className="w-5 h-5" />
               </div>
             </div>
 
             {!sessionConfig.subjectName.trim() && (
-              <label className="block">
-                <span className="fr-label">Who are you reviewing?</span>
+              <div className="space-y-1.5 bg-amber-500/5 border border-amber-500/25 rounded-2xl p-3.5">
+                <label className="text-xs font-mono uppercase tracking-wider text-amber-400 block">
+                  Who are you reviewing?
+                </label>
                 <input
                   type="text"
                   required
-                  className="fr-input mt-1.5"
                   value={sessionConfig.subjectName}
-                  onChange={(e) => setSessionConfig({ ...sessionConfig, subjectName: e.target.value })}
-                  placeholder="Friend’s name"
+                  onChange={(e) =>
+                    setSessionConfig({ ...sessionConfig, subjectName: e.target.value })
+                  }
+                  placeholder="Enter friend's name"
+                  className="w-full bg-zinc-950 border border-amber-500/35 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-400"
                 />
-              </label>
+              </div>
             )}
 
-            <section className="fr-card p-5 text-center">
-              <div className="display font-extrabold leading-none" style={{ fontSize: 76 }}>
-                {overallStars}
-                <span className="text-2xl mute font-semibold">/5</span>
+            {/* Overall Star Rating */}
+            <div className="bg-zinc-900/55 border border-white/[0.08] rounded-3xl p-5 text-center space-y-3">
+              <div className="flex items-center justify-center gap-2">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                  Overall Verdict on {sessionConfig.subjectName || 'Friend'}
+                </span>
+                <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">
+                  {overallStars}.0 / 5.0
+                </span>
               </div>
-              <div className="flex justify-center gap-1 mt-3">
+
+              <div className="flex items-center justify-center gap-2">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
                     key={star}
                     type="button"
                     onClick={() => setOverallStars(star)}
-                    aria-label={`${star} star${star > 1 ? 's' : ''}`}
-                    className="p-1 transition-transform active:scale-90 cursor-pointer"
+                    className="p-1.5 transition-transform hover:scale-110 active:scale-90 cursor-pointer"
                   >
                     <Star
-                      className={`w-10 h-10 ${
-                        star <= overallStars ? 'fill-[#ffc247] text-[#ffc247]' : 'text-[#4a3f5e]'
+                      className={`w-9 h-9 transition-all ${
+                        star <= overallStars
+                          ? 'fill-amber-400 text-amber-400 drop-shadow-[0_0_10px_rgba(251,191,36,0.4)]'
+                          : 'text-zinc-700'
                       }`}
                     />
                   </button>
                 ))}
               </div>
-              <p className="text-sm font-semibold mt-2 min-h-[20px] text-[#ffc247]">
+              <p className="text-xs font-semibold text-amber-300 min-h-[18px]">
                 {STAR_LABELS[overallStars]}
               </p>
-            </section>
+            </div>
 
-            <section className="fr-card p-4 space-y-4">
-              <h3 className="text-lg font-bold">The details</h3>
+            {/* Per-Criterion Breakdown */}
+            <div className="bg-zinc-900/55 border border-white/[0.08] rounded-3xl p-4 space-y-3.5">
+              <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 block">
+                Itemized Rubric
+              </label>
               {sessionConfig.criteria.map((criterion) => {
                 const score = criteriaScores[criterion] || 5;
                 return (
-                  <div key={criterion} className="space-y-1.5">
-                    <p className="text-sm font-medium">{criterion}</p>
-                    <div className="grid grid-cols-5 gap-1.5">
+                  <div
+                    key={criterion}
+                    className="flex items-center justify-between gap-2 py-1 border-b last:border-b-0 border-white/[0.05]"
+                  >
+                    <span className="text-xs text-zinc-200 font-medium">{criterion}</span>
+                    <div className="flex items-center gap-1">
                       {[1, 2, 3, 4, 5].map((val) => (
                         <button
                           key={val}
                           type="button"
-                          data-on={val <= score}
-                          aria-label={`${criterion}: ${val} of 5`}
-                          onClick={() => setCriteriaScores((prev) => ({ ...prev, [criterion]: val }))}
-                          className="fr-score"
+                          onClick={() =>
+                            setCriteriaScores((prev) => ({ ...prev, [criterion]: val }))
+                          }
+                          className={`w-7 h-7 rounded-lg text-xs font-mono font-bold transition-all active:scale-90 cursor-pointer ${
+                            val <= score
+                              ? 'bg-emerald-400/20 text-emerald-300 border border-emerald-400/50'
+                              : 'bg-zinc-950 text-zinc-600 border border-white/[0.06]'
+                          }`}
                         >
                           {val}
                         </button>
-                      ));}
+                      ))}
                     </div>
                   </div>
-                )
+                );
               })}
-            </section>
+            </div>
 
-            <section className="space-y-2.5">
-              <label className="block">
-                <span className="text-lg font-bold display block mb-2">Your review</span>
-                <textarea
-                  rows={3}
-                  className="fr-input"
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                  placeholder="What happened? Heroic saves, questionable driving, clutch moments."
-                />
+            {/* Gratuity Selector */}
+            <div className="space-y-2">
+              <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+                <Gift className="w-3.5 h-3.5 text-emerald-400" />
+                Complimentary Tip / Tribute Awarded
               </label>
-            </section>
-
-            <section className="space-y-2.5">
-              <h3 className="text-lg font-bold">Say thanks</h3>
               <div className="flex flex-wrap gap-2">
                 {TIP_OPTIONS.map((tip) => (
                   <button
                     key={tip}
                     type="button"
-                    aria-pressed={selectedTip === tip}
                     onClick={() => setSelectedTip(tip)}
-                    className="fr-chip"
+                    className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all active:scale-95 cursor-pointer ${
+                      selectedTip === tip
+                        ? 'bg-emerald-400/20 border-emerald-400/60 text-emerald-200'
+                        : 'bg-zinc-900/60 border-white/[0.07] text-zinc-400 hover:text-zinc-200'
+                    }`}
                   >
                     {tip}
                   </button>
                 ))}
               </div>
-            </section>
+            </div>
 
-            <section className="fr-card p-4 space-y-3">
+            {/* Proof Verification */}
+            <div className="bg-zinc-900/55 border border-white/[0.08] rounded-3xl p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-bold">Verify it happened</h3>
-                <div className="fr-seg" style={{ width: 170 }}>
-                  <button type="button" aria-pressed={proofMode === 'stamp'} onClick={() => setProofMode('stamp')}>
+                <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                  Proof of Audit
+                </label>
+                <div className="flex bg-zinc-950 p-0.5 rounded-xl border border-white/[0.08]">
+                  <button
+                    type="button"
+                    onClick={() => setProofMode('stamp')}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
+                      proofMode === 'stamp' ? 'bg-zinc-800 text-white' : 'text-zinc-500'
+                    }`}
+                  >
+                    <Stamp className="w-3 h-3" />
                     Stamp
                   </button>
-                  <button type="button" aria-pressed={proofMode === 'photo'} onClick={() => setProofMode('photo')}>
-                    Photo
+                  <button
+                    type="button"
+                    onClick={() => setProofMode('photo')}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
+                      proofMode === 'photo' ? 'bg-zinc-800 text-white' : 'text-zinc-500'
+                    }`}
+                  >
+                    <Camera className="w-3 h-3" />
+                    Snapshot
                   </button>
                 </div>
               </div>
@@ -1123,81 +1262,121 @@ export default function App() {
                     <button
                       key={stamp}
                       type="button"
-                      aria-pressed={selectedStamp === stamp}
                       onClick={() => setSelectedStamp(stamp)}
-                      className="fr-chip justify-center"
+                      className={`p-2.5 rounded-2xl border text-[10px] font-mono font-semibold tracking-wider text-center transition-all active:scale-[0.98] cursor-pointer ${
+                        selectedStamp === stamp
+                          ? 'bg-emerald-500/15 border-emerald-400/60 text-emerald-300'
+                          : 'bg-zinc-950/80 border-white/[0.06] text-zinc-500 hover:text-zinc-300'
+                      }`}
                     >
-                      {selectedStamp === stamp && <Stamp className="w-3.5 h-3.5" />}
-                      {sentence(stamp)}
+                      {stamp}
                     </button>
                   ))}
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <label className="flex flex-col items-center justify-center rounded-xl p-5 cursor-pointer border border-dashed border-[#3a3049] bg-[#16121d] hover:border-[#ff6b81] transition-colors">
-                    <Camera className="w-5 h-5 mute mb-1" />
-                    <span className="text-sm">{proofPhoto ? 'Replace photo' : 'Take or upload a photo'}</span>
-                    <input type="file" accept="image/*" capture="environment" onChange={handlePhotoUpload} className="hidden" />
+                  <label className="flex flex-col items-center justify-center border border-dashed border-zinc-700 hover:border-emerald-400/60 rounded-2xl p-4 bg-zinc-950/80 cursor-pointer transition-colors">
+                    <Camera className="w-5 h-5 text-emerald-400 mb-1" />
+                    <span className="text-xs font-medium text-zinc-200">
+                      {proofPhoto ? 'Replace Snapshot' : 'Tap to Capture / Upload Snapshot'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      onChange={handlePhotoUpload}
+                      className="hidden"
+                    />
                   </label>
                   {proofPhoto && (
-                    <img src={proofPhoto} alt="Verification" className="w-full h-40 object-cover rounded-xl border border-[#3a3049]" />
+                    <img
+                      src={proofPhoto}
+                      alt="Verification snapshot"
+                      className="w-full h-36 object-cover rounded-2xl border border-white/[0.08]"
+                    />
                   )}
                 </div>
               )}
-            </section>
+            </div>
 
-            <button type="submit" disabled={isSubmitting} className="fr-btn">
+            {/* Optional Remarks */}
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 block">
+                Official Remarks (Optional)
+              </label>
+              <textarea
+                rows={2}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder="Document any heroic saves, questionable driving, or clutch moments..."
+                className="w-full bg-zinc-900/70 border border-white/[0.08] rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-400 transition-colors"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full bg-gradient-to-r from-emerald-400 to-teal-300 hover:brightness-105 active:scale-[0.98] disabled:opacity-60 text-zinc-950 font-extrabold py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 transition-all shadow-[0_10px_28px_rgba(52,211,153,0.22)] cursor-pointer"
+            >
               <CheckCircle2 className="w-4 h-4" />
-              <span>{isSubmitting ? 'Publishing' : 'Publish review'}</span>
+              <span>{isSubmitting ? 'Publishing Receipt...' : 'Publish Friend Review'}</span>
             </button>
           </form>
         )}
 
-        {/* FEED */}
+        {/* TAB 3: AUDIT FEED */}
         {activeTab === 'ledger' && (
-          <div className="space-y-5">
-            <h2 className="text-3xl font-extrabold leading-tight">Feed</h2>
-
-            {currentUser && myStats && (
-              <div className="fr-card p-4 flex items-center gap-3.5">
-                <Avatar name={currentUser.displayName} size={52} />
-                <div className="min-w-0 flex-1">
-                  <p className="display font-bold text-lg truncate">{currentUser.displayName}</p>
-                  <p className="text-xs mute truncate">{currentUser.handle}</p>
-                  <p className="text-xs mute mt-1">
-                    {myStats.received} of you, {myStats.given} written
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="display text-3xl font-extrabold leading-none">
-                    {myStats.avg ? myStats.avg.toFixed(1) : '–'}
-                  </p>
-                  <p className="text-[11px] mute mt-1">your rating</p>
-                </div>
+          <div className="space-y-4">
+            <div className="flex items-end justify-between">
+              <div>
+                <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400">
+                  Live Receipt Stream
+                </span>
+                <h2 className="text-xl font-extrabold tracking-tight text-white">
+                  Friend Audit Feed
+                </h2>
               </div>
-            )}
+              <span className="text-xs font-mono text-zinc-400">
+                {filteredReviews.length} {filteredReviews.length === 1 ? 'receipt' : 'receipts'}
+              </span>
+            </div>
 
             {currentUser && (
-              <div className="fr-seg">
+              <div className="flex gap-1.5 bg-zinc-900/75 p-1 rounded-2xl border border-white/[0.08]">
                 {[
-                  { id: 'all', label: 'Everyone' },
-                  { id: 'about_me', label: 'About me' },
-                  { id: 'by_me', label: 'By me' },
-                ].map((f) => (
-                  <button key={f.id} type="button" aria-pressed={ledgerFilter === f.id} onClick={() => setLedgerFilter(f.id)}>
-                    {f.label}
+                  { id: 'all', label: 'All Feed' },
+                  { id: 'about_me', label: 'About Me' },
+                  { id: 'by_me', label: 'By Me' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setLedgerFilter(tab.id)}
+                    className={`flex-1 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                      ledgerFilter === tab.id
+                        ? 'bg-zinc-800 text-white shadow-sm'
+                        : 'text-zinc-500 hover:text-zinc-300'
+                    }`}
+                  >
+                    {tab.label}
                   </button>
                 ))}
               </div>
             )}
 
             {filteredReviews.length === 0 ? (
-              <div className="fr-card p-8 text-center space-y-3">
-                <MessageSquare className="w-8 h-8 mx-auto text-[#6d6280]" />
-                <p className="display text-lg font-bold">No reviews yet</p>
-                <p className="text-sm mute">Write the first one and put someone’s reputation on record.</p>
-                <button type="button" onClick={() => setActiveTab('create')} className="fr-btn" style={{ width: 'auto', display: 'inline-flex', padding: '.7rem 1.2rem' }}>
-                  Write a review
+              <div className="bg-zinc-900/45 border border-dashed border-white/[0.12] rounded-3xl p-8 text-center space-y-3">
+                <Receipt className="w-8 h-8 text-zinc-600 mx-auto" />
+                <p className="text-sm font-bold text-zinc-200">No Audits Found</p>
+                <p className="text-xs text-zinc-500">
+                  Be the first to evaluate a friend and publish an indisputable receipt.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('create')}
+                  className="inline-flex items-center gap-1.5 bg-emerald-400 hover:bg-emerald-300 text-xs font-bold text-zinc-950 px-4 py-2 rounded-xl transition-all cursor-pointer"
+                >
+                  Review a Friend
                 </button>
               </div>
             ) : (
@@ -1207,38 +1386,61 @@ export default function App() {
                     key={rev.id}
                     type="button"
                     onClick={() => setSelectedReceipt(rev)}
-                    className="fr-card w-full text-left p-4 space-y-3 cursor-pointer hover:bg-[#261e33] transition-colors"
+                    className="w-full text-left bg-zinc-900/60 hover:bg-zinc-900 active:scale-[0.99] border border-white/[0.08] hover:border-emerald-500/35 rounded-3xl p-4 transition-all space-y-3 cursor-pointer"
                   >
-                    <div className="flex items-center gap-3">
-                      <Avatar name={rev.reviewerName} size={38} />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm truncate">
-                          <span className="font-bold">{rev.reviewerName}</span>
-                          <span className="mute"> reviewed </span>
-                          <span className="font-bold">{rev.subjectName}</span>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-9 h-9 rounded-2xl bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                          {getInitials(rev.subjectName)}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-xs font-bold text-white truncate">
+                              {rev.subjectName}
+                            </span>
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.05] text-zinc-300 border border-white/[0.08]">
+                              {rev.category}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-zinc-400 flex items-center gap-1.5 mt-0.5">
+                            <span>by {rev.reviewerName}</span>
+                            <span>·</span>
+                            <span className="inline-flex items-center gap-0.5 text-zinc-500">
+                              <Clock className="w-3 h-3" />
+                              {rev.timestamp}
+                            </span>
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1 bg-amber-400/10 border border-amber-400/25 px-2.5 py-1 rounded-full shrink-0">
+                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                        <span className="text-xs font-extrabold text-amber-300">
+                          {rev.overallStars}.0
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="pl-11 space-y-2">
+                      <h3 className="text-sm font-bold text-zinc-100">{rev.sessionTitle}</h3>
+
+                      {rev.comment && (
+                        <p className="text-xs text-zinc-300 italic bg-zinc-950/75 px-3 py-2 rounded-2xl border border-white/[0.06]">
+                          "{rev.comment}"
                         </p>
-                        <p className="text-xs mute">{rev.timestamp}</p>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-mono">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-emerald-400">✓ {rev.proofStamp}</span>
+                          {rev.tip && rev.tip !== 'None ($0.00)' && (
+                            <span className="text-amber-300/90 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full text-[10px]">
+                              {rev.tip}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-zinc-500 underline">#{rev.id}</span>
                       </div>
-                      <div className="text-right">
-                        <Stars value={rev.overallStars} />
-                      </div>
-                    </div>
-
-                    <div>
-                      <h3 className="text-base font-bold">{rev.sessionTitle}</h3>
-                      <p className="text-xs mute">{rev.category}</p>
-                    </div>
-
-                    {rev.comment && (
-                      <p className="text-[0.95rem] leading-relaxed border-l-2 border-[#ff6b81] pl-3">{rev.comment}</p>
-                    )}
-
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="inline-flex items-center gap-1.5 text-[#7be0a8]">
-                        <Check className="w-3.5 h-3.5" />
-                        {sentence(rev.proofStamp)}
-                      </span>
-                      <span className="mute">Receipt {rev.id}</span>
                     </div>
                   </button>
                 ))}
@@ -1247,131 +1449,172 @@ export default function App() {
           </div>
         )}
 
-        {/* RANKINGS */}
+        {/* TAB 4: SQUAD LEADERBOARD */}
         {activeTab === 'leaderboard' && (
           <div className="space-y-5">
             <div>
-              <h2 className="text-3xl font-extrabold leading-tight">Rankings</h2>
-              <p className="mute text-sm mt-1.5">Friends ranked by average rating, ties broken by review count.</p>
+              <span className="text-[10px] font-mono uppercase tracking-widest text-amber-400">
+                Hall of Accountability
+              </span>
+              <h2 className="text-xl font-extrabold tracking-tight text-white">
+                Squad Leaderboard
+              </h2>
+              <p className="text-xs text-zinc-400 mt-0.5">
+                Friends ranked by verified average rating and audit volume
+              </p>
             </div>
 
             {leaderboard.length === 0 ? (
-              <div className="fr-card p-8 text-center space-y-2">
-                <Trophy className="w-8 h-8 mx-auto text-[#6d6280]" />
-                <p className="display text-lg font-bold">Nobody is ranked yet</p>
-                <p className="text-sm mute">Review a friend and the standings start here.</p>
+              <div className="bg-zinc-900/45 border border-dashed border-white/[0.12] rounded-3xl p-8 text-center space-y-2">
+                <Trophy className="w-8 h-8 text-zinc-600 mx-auto" />
+                <p className="text-sm font-bold text-zinc-200">Rankings Unclaimed</p>
+                <p className="text-xs text-zinc-500">
+                  Submit a review on any friend to initialize the standings.
+                </p>
               </div>
             ) : (
-              <ol className="space-y-2.5">
-                {leaderboard.map((person, index) => (
-                  <li
-                    key={person.key}
-                    className="fr-card p-4 flex items-center gap-3.5"
-                    style={index === 0 ? { borderColor: '#ffc247', background: '#2a2230' } : undefined}
-                  >
-                    <span
-                      className="display w-7 text-center text-xl font-extrabold"
-                      style={{ color: index === 0 ? '#ffc247' : '#a99dbb' }}
+              <div className="space-y-2.5">
+                {leaderboard.map((person, index) => {
+                  const isFirst = index === 0;
+                  return (
+                    <div
+                      key={person.key}
+                      className={`p-4 rounded-3xl border flex items-center justify-between gap-3 transition-all ${
+                        isFirst
+                          ? 'bg-gradient-to-r from-amber-500/15 via-zinc-900/80 to-zinc-900/70 border-amber-400/40 shadow-[0_0_24px_rgba(251,191,36,0.1)]'
+                          : 'bg-zinc-900/55 border-white/[0.08]'
+                      }`}
                     >
-                      {index + 1}
-                    </span>
-                    <Avatar name={person.name} size={44} />
-                    <div className="min-w-0 flex-1">
-                      <p className="font-bold truncate flex items-center gap-1.5">
-                        {person.name}
-                        {index === 0 && <Trophy className="w-4 h-4 text-[#ffc247]" />}
-                      </p>
-                      <p className="text-xs mute truncate">
-                        {person.count} {person.count === 1 ? 'review' : 'reviews'}, {person.fiveStarRate}% five-star
-                      </p>
-                      <p className="text-xs mute truncate">Best at {person.topCategory}</p>
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className={`w-9 h-9 rounded-2xl font-mono text-xs font-extrabold flex items-center justify-center shrink-0 ${
+                            isFirst
+                              ? 'bg-amber-400 text-zinc-950'
+                              : 'bg-zinc-800/90 text-zinc-300'
+                          }`}
+                        >
+                          #{index + 1}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <p className="text-sm font-extrabold text-white truncate">
+                              {person.name}
+                            </p>
+                            {isFirst && (
+                              <span className="inline-flex items-center gap-0.5 text-[10px] font-mono uppercase bg-amber-400/20 text-amber-300 border border-amber-400/35 px-2 py-0.5 rounded-full shrink-0">
+                                <Flame className="w-3 h-3" />
+                                Top Tier
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-zinc-400 truncate mt-0.5">
+                            {person.count} {person.count === 1 ? 'audit' : 'audits'} ·{' '}
+                            {person.fiveStarRate}% 5★ · Top: {person.topCategory}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        <div className="flex items-center justify-end gap-1">
+                          <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                          <span className="text-base font-extrabold text-white">
+                            {person.avgRating}
+                          </span>
+                        </div>
+                        <span className="text-[10px] font-mono text-zinc-500">/ 5.00</span>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <p className="display text-2xl font-extrabold leading-none">{person.avgRating}</p>
-                      <Stars value={Math.round(person.numericAvg)} size={11} />
-                    </div>
-                  </li>
-                ))}
-              </ol>
+                  );
+                })}
+              </div>
             )}
           </div>
         )}
       </main>
 
-      {/* Receipt */}
+      {/* Thermal Receipt Modal */}
       {selectedReceipt && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Review receipt"
-          onClick={() => setSelectedReceipt(null)}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
-        >
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm bg-stone-100 text-stone-900 rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] overflow-y-auto">
-            <div className="px-5 py-3.5 flex items-center justify-between bg-[#211a2c] text-white">
-              <span className="display font-bold">Review receipt</span>
-              <button type="button" onClick={() => setSelectedReceipt(null)} aria-label="Close" className="text-[#a99dbb] hover:text-white cursor-pointer">
-                <X className="w-5 h-5" />
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-zinc-100 text-zinc-900 rounded-3xl shadow-2xl overflow-hidden">
+            <div className="bg-zinc-900 text-white px-5 py-3.5 flex items-center justify-between">
+              <span className="text-xs font-mono tracking-widest uppercase">
+                OFFICIAL AUDIT RECEIPT
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedReceipt(null)}
+                className="text-zinc-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="p-5 font-mono text-xs space-y-4">
-              <div className="text-center border-b border-dashed border-stone-400 pb-3">
-                <p className="font-bold text-sm">FRIEND REVIEW</p>
-                <p className="text-[11px] text-stone-500 mt-0.5">
-                  {selectedReceipt.id}, {selectedReceipt.timestamp}
+              <div className="text-center border-b border-dashed border-zinc-300 pb-3">
+                <p className="font-bold text-sm tracking-tight">FRIEND REVIEW PROTOCOL</p>
+                <p className="text-[11px] text-zinc-500 mt-0.5">
+                  ID: #{selectedReceipt.id} · {selectedReceipt.timestamp}
                 </p>
               </div>
 
-              <div className="space-y-1">
-                {[
-                  ['Subject', selectedReceipt.subjectName],
-                  ['Reviewer', selectedReceipt.reviewerName],
-                  ['What', selectedReceipt.sessionTitle],
-                  ['Category', selectedReceipt.category],
-                ].map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-4">
-                    <span className="text-stone-500">{k}</span>
-                    <span className="font-bold text-right">{v}</span>
-                  </div>
-                ))}
+              <div className="space-y-1 text-[11px]">
+                <div className="flex justify-between">
+                  <span className="text-zinc-500">SUBJECT:</span>
+                  <span className="font-bold">{selectedReceipt.subjectName}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-zinc-500">REVIEWED BY:</span>
+                  <span>{selectedReceipt.reviewerName}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-zinc-500">SESSION:</span>
+                  <span>{selectedReceipt.sessionTitle}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-zinc-500">CATEGORY:</span>
+                  <span>{selectedReceipt.category}</span>
+                </div>
               </div>
 
-              <div className="border-y border-dashed border-stone-400 py-3 space-y-1.5">
+              <div className="border-t border-b border-dashed border-zinc-300 py-3 space-y-1.5">
                 {Object.entries(selectedReceipt.criteriaScores || {}).map(([key, val]) => (
-                  <div key={key} className="flex justify-between">
-                    <span className="text-stone-600">{key}</span>
-                    <span className="font-bold">{val}/5</span>
+                  <div key={key} className="flex justify-between text-[11px]">
+                    <span className="text-zinc-600">{key}</span>
+                    <span className="font-bold">{val}/5 ★</span>
                   </div>
                 ))}
-                <div className="flex justify-between text-sm font-bold pt-2 border-t border-stone-300">
-                  <span>Overall</span>
-                  <span>{selectedReceipt.overallStars}/5</span>
+                <div className="flex justify-between text-xs font-bold pt-2 border-t border-zinc-200">
+                  <span>OVERALL VERDICT</span>
+                  <span>{selectedReceipt.overallStars}.0 / 5.0 ★</span>
                 </div>
-                <div className="flex justify-between text-stone-600">
-                  <span>Thank-you</span>
+                <div className="flex justify-between text-[11px] text-zinc-600">
+                  <span>TRIBUTE / TIP</span>
                   <span>{selectedReceipt.tip}</span>
                 </div>
               </div>
 
               {selectedReceipt.comment && (
-                <p className="bg-stone-200 p-2.5 rounded-lg italic text-stone-700 font-sans text-sm">
-                  “{selectedReceipt.comment}”
-                </p>
+                <div className="bg-zinc-200/70 p-2.5 rounded-xl text-[11px] italic text-zinc-700">
+                  "{selectedReceipt.comment}"
+                </div>
               )}
 
               {selectedReceipt.proofPhoto && (
-                <img src={selectedReceipt.proofPhoto} alt="Verification" className="w-full h-32 object-cover rounded-lg border border-stone-300" />
+                <img
+                  src={selectedReceipt.proofPhoto}
+                  alt="Proof"
+                  className="w-full h-32 object-cover rounded-xl border border-zinc-300"
+                />
               )}
 
-              <div className="border-2 border-emerald-700 text-emerald-800 font-bold text-center py-1.5 rounded-lg">
-                ✓ {sentence(selectedReceipt.proofStamp)}
+              <div className="border-2 border-emerald-700 text-emerald-800 font-bold text-center py-1.5 rounded-xl tracking-widest text-[11px]">
+                ✓ {selectedReceipt.proofStamp}
               </div>
 
               <button
                 type="button"
                 onClick={() => setSelectedReceipt(null)}
-                className="w-full bg-[#211a2c] hover:bg-[#2d243c] text-white font-sans font-semibold py-2.5 rounded-xl text-sm transition-colors cursor-pointer"
+                className="w-full bg-zinc-900 hover:bg-zinc-800 text-white font-sans font-semibold py-2.5 rounded-2xl text-xs transition-colors cursor-pointer"
               >
                 Done
               </button>
@@ -1380,19 +1623,30 @@ export default function App() {
         </div>
       )}
 
-      <nav className="fr-nav fixed bottom-0 inset-x-0 z-30 flex justify-center" aria-label="Main">
-        <div className="w-full max-w-md grid grid-cols-4 px-2 pb-1">
-          {nav.map((tab) => {
+      {/* Bottom Navigation Bar */}
+      <nav className="fixed bottom-0 inset-x-0 z-30 bg-[#070908]/92 backdrop-blur-xl border-t border-white/[0.08] flex justify-center">
+        <div className="w-full max-w-md grid grid-cols-4 py-2 px-2">
+          {[
+            { id: 'create', label: 'Review Friend', icon: Plus },
+            { id: 'kiosk', label: 'Rate', icon: Star },
+            { id: 'ledger', label: 'Feed', icon: Receipt },
+            { id: 'leaderboard', label: 'Rankings', icon: Trophy },
+          ].map((tab) => {
             const Icon = tab.icon;
+            const active = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
-                aria-current={activeTab === tab.id ? 'page' : undefined}
                 onClick={() => setActiveTab(tab.id)}
+                className={`flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all cursor-pointer ${
+                  active
+                    ? 'text-emerald-400 bg-emerald-500/10'
+                    : 'text-zinc-500 hover:text-zinc-300'
+                }`}
               >
-                <Icon className="w-5 h-5" />
-                {tab.label}
+                <Icon className="w-4 h-4 mb-1" />
+                <span className="text-[10px] font-semibold">{tab.label}</span>
               </button>
             );
           })}
