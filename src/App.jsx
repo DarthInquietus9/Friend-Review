@@ -1,33 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Star,
-  Car,
-  Utensils,
-  HeartHandshake,
-  PackageCheck,
-  Sparkles,
-  Plus,
-  Trash2,
-  ArrowRight,
-  CheckCircle2,
-  Camera,
-  Stamp,
-  Receipt,
-  Trophy,
-  Clock,
-  ShieldCheck,
-  X,
-  RotateCcw,
-  Share2,
-  Check,
-  Cloud,
-  CloudOff,
-  LogOut,
-  UserPlus,
-  Users,
-  Lock,
-  Mail,
-  User,
+  Star, Car, Utensils, HeartHandshake, PackageCheck, Sparkles, Plus, Trash2,
+  ArrowRight, CheckCircle2, Camera, Stamp, Trophy, X, RotateCcw, Share2, Check,
+  Cloud, CloudOff, LogOut, UserPlus, Lock, Mail, User, MessageSquare,
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 
@@ -83,11 +58,11 @@ const CATEGORIES = [
 ];
 
 const STAR_LABELS = {
-  1: 'Critical Incident — Should have walked',
-  2: 'Suboptimal — Needs immediate performance review',
-  3: 'Acceptable — Met bare minimum contract terms',
-  4: 'Solid Execution — Minor room for optimization',
-  5: 'God-Tier Service — Zero notes, undeniable excellence',
+  1: 'Rough. Would not repeat.',
+  2: 'Below par. Needs work.',
+  3: 'Fine. Did the job.',
+  4: 'Great. Would book again.',
+  5: 'Outstanding. No notes.',
 };
 
 const TIP_OPTIONS = ['None ($0.00)', '1x Coffee', '1x Snack Run', 'Aux Privileges', 'Eternal Gratitude'];
@@ -122,6 +97,87 @@ function getInitialKioskSessionFromURL() {
     categoryId: matchedCat.id,
     criteria: parsedCriteria.length > 0 ? parsedCriteria : matchedCat.defaultCriteria,
   };
+}
+
+const FR_CSS = `
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:wght@400;500;600;700&display=swap');
+.fr{--bg:#16121d;--surface:#211a2c;--raised:#2d243c;--line:#3a3049;--ink:#f4eff9;--mute:#a99dbb;--accent:#ff6b81;--accent-ink:#2b0a11;--gold:#ffc247;
+  font-family:'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column;align-items:center}
+.fr h1,.fr h2,.fr h3,.fr .display{font-family:'Bricolage Grotesque','DM Sans',sans-serif;letter-spacing:-.02em}
+.fr .mute{color:var(--mute)}
+.fr-card{background:var(--surface);border:1px solid var(--line);border-radius:20px}
+.fr-label{font-size:.8rem;font-weight:600;color:var(--mute);display:block}
+.fr-input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:.7rem .85rem;font-size:.9rem;color:var(--ink)}
+.fr-input::placeholder{color:#6d6280}
+.fr-input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+.fr-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:.5rem;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:.95rem;padding:.9rem 1rem;border-radius:14px;cursor:pointer;transition:filter .15s}
+.fr-btn:hover{filter:brightness(1.08)} .fr-btn:disabled{opacity:.6;cursor:default}
+.fr-ghost{width:100%;display:flex;align-items:center;justify-content:center;gap:.5rem;border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:.875rem;padding:.8rem 1rem;border-radius:14px;cursor:pointer;transition:background .15s}
+.fr-ghost:hover{background:var(--surface)}
+.fr-chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:.4rem .8rem;font-size:.8rem;font-weight:500;display:inline-flex;align-items:center;gap:.45rem;cursor:pointer;transition:background .15s,border-color .15s}
+.fr-chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+span.fr-chip{cursor:default}
+.fr-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px}
+.fr-seg button{padding:.5rem;border-radius:9px;font-size:.8rem;font-weight:600;color:var(--mute);cursor:pointer}
+.fr-seg button[aria-pressed=true]{background:var(--raised);color:var(--ink)}
+.fr-score{height:38px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--mute);font-weight:700;font-size:.85rem;cursor:pointer;transition:background .12s}
+.fr-score[data-on=true]{background:var(--gold);border-color:var(--gold);color:#2b1c00}
+.fr-cat{display:flex;align-items:center;gap:.65rem;padding:.75rem;border-radius:14px;border:1px solid var(--line);background:var(--surface);text-align:left;font-size:.82rem;font-weight:600;cursor:pointer}
+.fr-cat[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.fr-header{background:rgba(22,18,29,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.fr-logo{width:32px;height:32px;border-radius:10px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
+.fr-icon-btn{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;color:var(--mute);cursor:pointer}
+.fr-icon-btn:hover{color:var(--ink)}
+.fr-nav{background:rgba(22,18,29,.95);backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+.fr-nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:.45rem 0;font-size:.7rem;font-weight:600;color:var(--mute);cursor:pointer}
+.fr-nav button[aria-current=page]{color:var(--accent)}
+.fr button:focus-visible,.fr a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.fr-error{background:rgba(255,107,129,.12);border:1px solid rgba(255,107,129,.4);color:#ffb3be;border-radius:12px;padding:.65rem .8rem;font-size:.82rem}
+@media (prefers-reduced-motion:reduce){.fr *{transition:none!important;animation:none!important}}
+`;
+
+const sentence = (s = '') => (s ? s.charAt(0) + s.slice(1).toLowerCase() : s);
+
+const AVATAR_HUES = [350, 24, 150, 200, 265, 310];
+
+function Avatar({ name, size = 40 }) {
+  const n = (name || '?').trim() || '?';
+  const hue = AVATAR_HUES[[...n].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_HUES.length];
+  return (
+    <div
+      aria-hidden="true"
+      className="display rounded-full grid place-items-center font-extrabold shrink-0"
+      style={{ width: size, height: size, background: `hsl(${hue} 60% 68%)`, color: '#1a1222', fontSize: size * 0.42 }}
+    >
+      {n[0].toUpperCase()}
+    </div>
+  );
+}
+
+function Stars({ value, size = 14 }) {
+  return (
+    <span className="inline-flex gap-0.5" role="img" aria-label={`${value} out of 5 stars`}>
+      {[1, 2, 3, 4, 5].map((s) => (
+        <Star
+          key={s}
+          style={{ width: size, height: size }}
+          className={s <= value ? 'fill-[#ffc247] text-[#ffc247]' : 'text-[#4a3f5e]'}
+        />
+      ))}
+    </span>
+  );
+}
+
+function Field({ icon: Icon, label, ...rest }) {
+  return (
+    <label className="block">
+      <span className="fr-label">{label}</span>
+      <div className="relative mt-1.5">
+        <Icon className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#a99dbb]" />
+        <input className="fr-input pl-9" {...rest} />
+      </div>
+    </label>
+  );
 }
 
 export default function App() {
@@ -182,6 +238,7 @@ export default function App() {
   // Ledger filter & receipt modal
   const [ledgerFilter, setLedgerFilter] = useState('all'); // 'all' | 'about_me' | 'by_me'
   const [selectedReceipt, setSelectedReceipt] = useState(null);
+  const [formError, setFormError] = useState('');
 
   // 1. Initialize Auth Session
   useEffect(() => {
@@ -457,9 +514,10 @@ export default function App() {
 
   const launchKiosk = () => {
     if (!sessionConfig.subjectName.trim()) {
-      alert('Enter or select which friend you are reviewing first.');
+      setFormError('Pick a friend or type a name to continue.');
       return;
     }
+    setFormError('');
     setOverallStars(5);
     const resetScores = {};
     sessionConfig.criteria.forEach((c) => {
@@ -640,147 +698,116 @@ export default function App() {
       .sort((a, b) => b.numericAvg - a.numericAvg || b.count - a.count);
   }, [reviews]);
 
-  // Loading Screen
+  // Profile summary for the signed-in user
+  const myStats = useMemo(() => {
+    if (!currentUser) return null;
+    const name = currentUser.displayName.toLowerCase();
+    const about = reviews.filter(
+      (r) => r.subjectId === currentUser.id || r.subjectName.toLowerCase() === name
+    );
+    const given = reviews.filter(
+      (r) => r.reviewerId === currentUser.id || r.reviewerName.toLowerCase() === name
+    );
+    const avg = about.length ? about.reduce((s, r) => s + r.overallStars, 0) / about.length : null;
+    return { received: about.length, given: given.length, avg };
+  }, [reviews, currentUser]);
+
+  const nav = [
+    { id: 'create', label: 'New', icon: Plus },
+    { id: 'kiosk', label: 'Rate', icon: Star },
+    { id: 'ledger', label: 'Feed', icon: MessageSquare },
+    { id: 'leaderboard', label: 'Rankings', icon: Trophy },
+  ];
+
+  // Loading
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center">
-        <div className="flex items-center gap-2 text-xs font-mono text-emerald-400">
-          <RotateCcw className="w-4 h-4 animate-spin" />
-          <span>AUTHENTICATING PROTOCOL...</span>
-        </div>
+      <div className="fr justify-center">
+        <style>{FR_CSS}</style>
+        <RotateCcw className="w-5 h-5 animate-spin text-[#ff6b81]" aria-label="Loading" />
       </div>
     );
   }
 
-  // Register / Login Gate (Bypassed only if opening a direct ?kiosk=1 link)
+  // Sign in / register
   if (!currentUser && !initialSharedSession) {
     return (
-      <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col items-center justify-center px-4 selection:bg-emerald-500/30">
-        <div className="w-full max-w-sm space-y-6">
-          <div className="text-center space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center mx-auto">
-              <ShieldCheck className="w-6 h-6 text-emerald-400" />
-            </div>
-            <h1 className="text-xl font-bold tracking-tight text-white">FRIEND REVIEW</h1>
-            <p className="text-xs text-zinc-400">
-              Sign in to audit your friends, mint verified receipts, and climb the group leaderboard.
-            </p>
+      <div className="fr justify-center px-5 py-10">
+        <style>{FR_CSS}</style>
+        <div className="w-full max-w-sm">
+          <div className="fr-logo">
+            <Star className="w-4 h-4" fill="currentColor" />
           </div>
+          <h1 className="text-[2.6rem] font-extrabold leading-[1.02] mt-6">
+            Rate the friends you can't live without.
+          </h1>
+          <p className="mute mt-3 text-[0.95rem] leading-relaxed">
+            Review the rides, dinners, favors and vent sessions. Everyone gets a receipt.
+          </p>
 
-          <div className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-5 space-y-4">
-            {/* Mode Switcher */}
-            <div className="grid grid-cols-2 bg-zinc-950 p-1 rounded-xl border border-zinc-800">
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('login');
-                  setAuthError('');
-                  setAuthNotice('');
-                }}
-                className={`py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  authMode === 'login' ? 'bg-zinc-800 text-white' : 'text-zinc-500'
-                }`}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('register');
-                  setAuthError('');
-                  setAuthNotice('');
-                }}
-                className={`py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  authMode === 'register' ? 'bg-zinc-800 text-white' : 'text-zinc-500'
-                }`}
-              >
-                Create Account
-              </button>
+          <div className="fr-card p-5 mt-7 space-y-4">
+            <div className="fr-seg">
+              {[
+                ['login', 'Sign in'],
+                ['register', 'Create account'],
+              ].map(([mode, text]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={authMode === mode}
+                  onClick={() => {
+                    setAuthMode(mode);
+                    setAuthError('');
+                    setAuthNotice('');
+                  }}
+                >
+                  {text}
+                </button>
+              ))}
             </div>
 
             <form onSubmit={handleAuthSubmit} className="space-y-3.5">
               {authMode === 'register' && (
-                <div className="space-y-1">
-                  <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                    Your Name / Handle
-                  </label>
-                  <div className="relative">
-                    <User className="w-4 h-4 text-zinc-500 absolute left-3 top-3" />
-                    <input
-                      type="text"
-                      required
-                      value={authDisplayName}
-                      onChange={(e) => setAuthDisplayName(e.target.value)}
-                      placeholder="e.g. Jordan"
-                      className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-9 pr-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500"
-                    />
-                  </div>
-                </div>
+                <Field
+                  icon={User}
+                  label="Your name"
+                  type="text"
+                  required
+                  value={authDisplayName}
+                  onChange={(e) => setAuthDisplayName(e.target.value)}
+                  placeholder="Jordan"
+                />
               )}
+              <Field
+                icon={Mail}
+                label="Email"
+                type="email"
+                required
+                value={authEmail}
+                onChange={(e) => setAuthEmail(e.target.value)}
+                placeholder="you@example.com"
+              />
+              <Field
+                icon={Lock}
+                label="Password"
+                type="password"
+                required
+                minLength={6}
+                value={authPassword}
+                onChange={(e) => setAuthPassword(e.target.value)}
+                placeholder="At least 6 characters"
+              />
 
-              <div className="space-y-1">
-                <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                  Email
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-zinc-500 absolute left-3 top-3" />
-                  <input
-                    type="email"
-                    required
-                    value={authEmail}
-                    onChange={(e) => setAuthEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-9 pr-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500"
-                  />
-                </div>
-              </div>
+              {authNotice && <div className="fr-error" style={{ background: 'rgba(255,194,71,.1)', borderColor: 'rgba(255,194,71,.4)', color: '#ffd98a' }}>{authNotice}</div>}
+              {authError && <div className="fr-error">{authError}</div>}
 
-              <div className="space-y-1">
-                <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                  Password
-                </label>
-                <div className="relative">
-                  <Lock className="w-4 h-4 text-zinc-500 absolute left-3 top-3" />
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    value={authPassword}
-                    onChange={(e) => setAuthPassword(e.target.value)}
-                    placeholder="Min 6 characters"
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-9 pr-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500"
-                  />
-                </div>
-              </div>
-
-              {authNotice && (
-                <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs rounded-xl p-3">
-                  {authNotice}
-                </div>
-              )}
-
-              {authError && (
-                <div className="bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs rounded-xl p-3">
-                  {authError}
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={authBusy}
-                className="w-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-zinc-950 font-bold py-3 rounded-xl flex items-center justify-center gap-2 text-sm transition-all cursor-pointer"
-              >
-                {authMode === 'register' ? (
-                  <>
-                    <UserPlus className="w-4 h-4" />
-                    <span>{authBusy ? 'Creating Profile...' : 'Register & Enter'}</span>
-                  </>
-                ) : (
-                  <>
-                    <ArrowRight className="w-4 h-4" />
-                    <span>{authBusy ? 'Signing In...' : 'Sign In'}</span>
-                  </>
-                )}
+              <button type="submit" disabled={authBusy} className="fr-btn">
+                {authMode === 'register' ? <UserPlus className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
+                <span>
+                  {authMode === 'register'
+                    ? authBusy ? 'Creating account' : 'Create account'
+                    : authBusy ? 'Signing in' : 'Sign in'}
+                </span>
               </button>
             </form>
           </div>
@@ -790,226 +817,172 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 flex flex-col items-center selection:bg-emerald-500/30">
-      {/* Top App Bar */}
-      <header className="w-full max-w-md border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-md sticky top-0 z-30 px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
-          </div>
-          <div>
-            <h1 className="text-sm font-bold tracking-tight text-white">FRIEND REVIEW</h1>
-            <p className="text-[10px] font-mono text-zinc-400">
-              {currentUser ? `Signed in as ${currentUser.displayName}` : 'Guest Kiosk Session'}
-            </p>
-          </div>
-        </div>
+    <div className="fr">
+      <style>{FR_CSS}</style>
 
-        <div className="flex items-center gap-2">
-          <div
-            className={`flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-mono border ${
-              cloudStatus === 'connected'
-                ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400'
-                : cloudStatus === 'syncing'
-                ? 'bg-amber-500/10 border-amber-500/25 text-amber-400'
-                : 'bg-zinc-900 border-zinc-800 text-zinc-400'
-            }`}
+      <header className="fr-header w-full max-w-md sticky top-0 z-30 px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <div className="fr-logo">
+            <Star className="w-4 h-4" fill="currentColor" />
+          </div>
+          <span className="display text-lg font-extrabold">Friend Review</span>
+        </div>
+        <div className="flex items-center gap-2.5">
+          <span
+            className="fr-icon-btn"
+            title={cloudStatus === 'connected' ? 'Synced' : cloudStatus === 'syncing' ? 'Syncing' : 'Saved on this device'}
+            style={{ color: cloudStatus === 'connected' ? '#7be0a8' : cloudStatus === 'syncing' ? '#ffc247' : '#a99dbb' }}
           >
             {cloudStatus === 'connected' ? (
-              <Cloud className="w-3 h-3" />
+              <Cloud className="w-4 h-4" />
             ) : cloudStatus === 'syncing' ? (
-              <RotateCcw className="w-3 h-3 animate-spin" />
+              <RotateCcw className="w-4 h-4 animate-spin" />
             ) : (
-              <CloudOff className="w-3 h-3" />
+              <CloudOff className="w-4 h-4" />
             )}
-          </div>
-
+          </span>
           {currentUser && (
-            <button
-              type="button"
-              onClick={handleSignOut}
-              title="Sign Out"
-              className="p-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white transition-colors cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-            </button>
+            <>
+              <Avatar name={currentUser.displayName} size={32} />
+              <button type="button" onClick={handleSignOut} aria-label="Sign out" className="fr-icon-btn">
+                <LogOut className="w-4 h-4" />
+              </button>
+            </>
           )}
         </div>
       </header>
 
-      {/* Main Content Container */}
-      <main className="w-full max-w-md flex-1 px-4 pt-5 pb-28">
-        {/* TAB 1: REVIEW A FRIEND */}
+      <main className="w-full max-w-md flex-1 px-4 pt-6 pb-28">
+        {/* NEW REVIEW */}
         {activeTab === 'create' && (
-          <div className="space-y-5">
+          <div className="space-y-6">
             <div>
-              <h2 className="text-lg font-semibold text-white">Review a Friend</h2>
-              <p className="text-xs text-zinc-400 mt-0.5">
-                Select who is under evaluation, pick a service category, and score their performance.
-              </p>
+              <h2 className="text-3xl font-extrabold leading-tight">Who are you reviewing?</h2>
+              <p className="mute text-sm mt-1.5">Pick a friend, say what they did, then rate it.</p>
             </div>
 
-            {/* Friend Target Picker */}
-            <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-mono uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-                  <Users className="w-3.5 h-3.5 text-emerald-400" />
-                  Friend Being Reviewed
-                </label>
-              </div>
-
+            <section className="fr-card p-4 space-y-3">
               {peerRoster.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {peerRoster.map((friend) => {
-                    const selected = sessionConfig.subjectId === friend.id;
-                    return (
-                      <button
-                        key={friend.id}
-                        type="button"
-                        onClick={() => handleSelectFriend(friend)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-all cursor-pointer ${
-                          selected
-                            ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
-                            : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:border-zinc-700'
-                        }`}
-                      >
-                        {friend.display_name}
-                      </button>
-                    );
-                  })}
+                <div className="flex flex-wrap gap-2">
+                  {peerRoster.map((friend) => (
+                    <button
+                      key={friend.id}
+                      type="button"
+                      aria-pressed={sessionConfig.subjectId === friend.id}
+                      onClick={() => handleSelectFriend(friend)}
+                      className="fr-chip"
+                    >
+                      <Avatar name={friend.display_name} size={20} />
+                      {friend.display_name}
+                    </button>
+                  ))}
                 </div>
               )}
-
-              <input
-                type="text"
-                value={sessionConfig.subjectName}
-                onChange={(e) =>
-                  setSessionConfig({
-                    ...sessionConfig,
-                    subjectName: e.target.value,
-                    subjectId: null,
-                  })
-                }
-                placeholder="Type any friend's name (e.g. Alex, Sam...)"
-                className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-
-            {/* Category Selector */}
-            <div className="space-y-2">
-              <label className="text-xs font-mono uppercase tracking-wider text-zinc-400">
-                Service Category
+              <label className="block">
+                <span className="fr-label">{peerRoster.length > 0 ? 'Or type a name' : 'Friend’s name'}</span>
+                <input
+                  type="text"
+                  className="fr-input mt-1.5"
+                  value={sessionConfig.subjectName}
+                  onChange={(e) =>
+                    setSessionConfig({ ...sessionConfig, subjectName: e.target.value, subjectId: null })
+                  }
+                  placeholder="Alex"
+                />
               </label>
-              <div className="grid grid-cols-2 gap-2">
+              {formError && <div className="fr-error">{formError}</div>}
+            </section>
+
+            <section className="space-y-2.5">
+              <h3 className="text-lg font-bold">What did they do?</h3>
+              <div className="grid grid-cols-2 gap-2.5">
                 {CATEGORIES.map((cat) => {
                   const Icon = cat.icon;
-                  const active = sessionConfig.categoryId === cat.id;
                   return (
                     <button
                       key={cat.id}
                       type="button"
+                      aria-pressed={sessionConfig.categoryId === cat.id}
                       onClick={() => handleSelectCategory(cat)}
-                      className={`flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                        active
-                          ? 'bg-zinc-900 border-emerald-500/60 ring-1 ring-emerald-500/30'
-                          : 'bg-zinc-900/40 border-zinc-800/80 hover:border-zinc-700'
-                      }`}
+                      className="fr-cat"
                     >
-                      <div className={`p-2 rounded-lg border ${cat.bg}`}>
+                      <span className={`p-2 rounded-lg border ${cat.bg}`}>
                         <Icon className={`w-4 h-4 ${cat.color}`} />
-                      </div>
-                      <span className="text-xs font-medium text-zinc-200">{cat.label}</span>
+                      </span>
+                      {cat.label}
                     </button>
                   );
                 })}
               </div>
-            </div>
-
-            {/* Session Title */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-mono uppercase tracking-wider text-zinc-400">
-                Session / Incident Title
+              <label className="block pt-1">
+                <span className="fr-label">Title</span>
+                <input
+                  type="text"
+                  className="fr-input mt-1.5"
+                  value={sessionConfig.title}
+                  onChange={(e) => setSessionConfig({ ...sessionConfig, title: e.target.value })}
+                  placeholder="Airport drop-off at 5 AM"
+                />
               </label>
-              <input
-                type="text"
-                value={sessionConfig.title}
-                onChange={(e) => setSessionConfig({ ...sessionConfig, title: e.target.value })}
-                placeholder="e.g. Airport Dropoff at 5 AM"
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500"
-              />
-            </div>
+            </section>
 
-            {/* Custom Evaluation Rubric */}
-            <div className="space-y-2.5 bg-zinc-900/50 border border-zinc-800/80 rounded-2xl p-4">
-              <label className="text-xs font-mono uppercase tracking-wider text-zinc-400 block">
-                Evaluation Rubric ({sessionConfig.criteria.length}/5)
-              </label>
-
-              <div className="space-y-2">
+            <section className="fr-card p-4 space-y-3">
+              <div className="flex items-baseline justify-between">
+                <h3 className="text-lg font-bold">What you’ll score</h3>
+                <span className="text-xs mute">{sessionConfig.criteria.length} of 5</span>
+              </div>
+              <ul className="space-y-2">
                 {sessionConfig.criteria.map((item) => (
-                  <div
+                  <li
                     key={item}
-                    className="flex items-center justify-between bg-zinc-950 border border-zinc-800/90 rounded-xl px-3 py-2 text-xs text-zinc-200"
+                    className="flex items-center justify-between rounded-xl px-3 py-2 text-sm bg-[#16121d] border border-[#3a3049]"
                   >
                     <span>{item}</span>
                     {sessionConfig.criteria.length > 1 && (
                       <button
                         type="button"
                         onClick={() => handleRemoveCriterion(item)}
-                        className="text-zinc-500 hover:text-rose-400 transition-colors cursor-pointer"
+                        aria-label={`Remove ${item}`}
+                        className="mute hover:text-[#ff6b81] cursor-pointer"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     )}
-                  </div>
+                  </li>
                 ))}
-              </div>
-
+              </ul>
               {sessionConfig.criteria.length < 5 && (
-                <form onSubmit={handleAddCriterion} className="flex gap-2 pt-1">
+                <form onSubmit={handleAddCriterion} className="flex gap-2">
                   <input
                     type="text"
+                    className="fr-input"
                     value={newCriterion}
                     onChange={(e) => setNewCriterion(e.target.value)}
-                    placeholder="Add metric (e.g. Snack Availability)"
-                    className="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500"
+                    placeholder="Add a category, e.g. Snack availability"
                   />
-                  <button
-                    type="submit"
-                    className="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
+                  <button type="submit" className="fr-chip" style={{ padding: '0 .9rem' }}>
+                    <Plus className="w-4 h-4" />
                     Add
                   </button>
                 </form>
               )}
-            </div>
+            </section>
 
-            {/* Primary Actions */}
-            <div className="space-y-2.5 pt-1">
-              <button
-                type="button"
-                onClick={launchKiosk}
-                className="w-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-500/10 cursor-pointer"
-              >
-                <span>Start Friend Evaluation</span>
+            <div className="space-y-2.5">
+              <button type="button" onClick={launchKiosk} className="fr-btn">
+                <span>Start review</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
-
-              <button
-                type="button"
-                onClick={handleCopyShareLink}
-                className="w-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 font-medium py-3 px-4 rounded-2xl flex items-center justify-center gap-2 text-xs transition-all cursor-pointer"
-              >
+              <button type="button" onClick={handleCopyShareLink} className="fr-ghost">
                 {copiedLink ? (
                   <>
-                    <Check className="w-4 h-4 text-emerald-400" />
-                    <span className="text-emerald-400">Shareable Audit Link Copied!</span>
+                    <Check className="w-4 h-4 text-[#7be0a8]" />
+                    <span className="text-[#7be0a8]">Link copied</span>
                   </>
                 ) : (
                   <>
-                    <Share2 className="w-4 h-4 text-zinc-400" />
-                    <span>Copy Group Voting Link for This Friend</span>
+                    <Share2 className="w-4 h-4" />
+                    <span>Copy link so others can rate this friend</span>
                   </>
                 )}
               </button>
@@ -1017,154 +990,128 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 2: EVALUATION TERMINAL */}
+        {/* RATE */}
         {activeTab === 'kiosk' && (
-          <form onSubmit={handleCompleteReview} className="space-y-5">
-            <div className="bg-gradient-to-br from-zinc-900 to-zinc-900/60 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between">
-              <div>
-                <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400">
-                  PEER PERFORMANCE AUDIT
-                </span>
-                <h2 className="text-base font-bold text-white mt-0.5">
-                  Evaluating: {sessionConfig.subjectName || 'Unnamed Friend'}
+          <form onSubmit={handleCompleteReview} className="space-y-6">
+            <div className="flex items-center gap-4">
+              <Avatar name={sessionConfig.subjectName || '?'} size={60} />
+              <div className="min-w-0">
+                <p className="text-sm mute">Your review of</p>
+                <h2 className="text-3xl font-extrabold leading-tight truncate">
+                  {sessionConfig.subjectName || 'a friend'}
                 </h2>
-                <p className="text-xs text-zinc-400">
-                  {sessionConfig.title} · {currentCategory.label}
-                </p>
-              </div>
-              <div className={`p-3 rounded-xl border ${currentCategory.bg}`}>
-                <currentCategory.icon className={`w-5 h-5 ${currentCategory.color}`} />
+                <span className="fr-chip mt-1.5">
+                  <currentCategory.icon className={`w-3.5 h-3.5 ${currentCategory.color}`} />
+                  {sessionConfig.title}
+                </span>
               </div>
             </div>
 
             {!sessionConfig.subjectName.trim() && (
-              <div className="space-y-1.5">
-                <label className="text-xs font-mono uppercase tracking-wider text-amber-400 block">
-                  Who are you reviewing?
-                </label>
+              <label className="block">
+                <span className="fr-label">Who are you reviewing?</span>
                 <input
                   type="text"
                   required
+                  className="fr-input mt-1.5"
                   value={sessionConfig.subjectName}
-                  onChange={(e) =>
-                    setSessionConfig({ ...sessionConfig, subjectName: e.target.value })
-                  }
-                  placeholder="Enter friend's name"
-                  className="w-full bg-zinc-900 border border-amber-500/40 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500"
+                  onChange={(e) => setSessionConfig({ ...sessionConfig, subjectName: e.target.value })}
+                  placeholder="Friend’s name"
                 />
-              </div>
+              </label>
             )}
 
-            {/* Overall Star Rating */}
-            <div className="bg-zinc-900/50 border border-zinc-800/80 rounded-2xl p-5 text-center space-y-3">
-              <label className="text-xs font-mono uppercase tracking-wider text-zinc-400 block">
-                Overall Verdict on {sessionConfig.subjectName || 'Friend'}
-              </label>
-              <div className="flex items-center justify-center gap-2">
+            <section className="fr-card p-5 text-center">
+              <div className="display font-extrabold leading-none" style={{ fontSize: 76 }}>
+                {overallStars}
+                <span className="text-2xl mute font-semibold">/5</span>
+              </div>
+              <div className="flex justify-center gap-1 mt-3">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
                     key={star}
                     type="button"
                     onClick={() => setOverallStars(star)}
-                    className="p-1.5 transition-transform active:scale-90 cursor-pointer"
+                    aria-label={`${star} star${star > 1 ? 's' : ''}`}
+                    className="p-1 transition-transform active:scale-90 cursor-pointer"
                   >
                     <Star
-                      className={`w-9 h-9 transition-colors ${
-                        star <= overallStars
-                          ? 'fill-amber-400 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.35)]'
-                          : 'text-zinc-700'
+                      className={`w-10 h-10 ${
+                        star <= overallStars ? 'fill-[#ffc247] text-[#ffc247]' : 'text-[#4a3f5e]'
                       }`}
                     />
                   </button>
                 ))}
               </div>
-              <p className="text-xs font-medium text-amber-300/90 min-h-[18px]">
+              <p className="text-sm font-semibold mt-2 min-h-[20px] text-[#ffc247]">
                 {STAR_LABELS[overallStars]}
               </p>
-            </div>
+            </section>
 
-            {/* Per-Criterion Breakdown */}
-            <div className="bg-zinc-900/50 border border-zinc-800/80 rounded-2xl p-4 space-y-3.5">
-              <label className="text-xs font-mono uppercase tracking-wider text-zinc-400 block">
-                Itemized Rubric
-              </label>
+            <section className="fr-card p-4 space-y-4">
+              <h3 className="text-lg font-bold">The details</h3>
               {sessionConfig.criteria.map((criterion) => {
                 const score = criteriaScores[criterion] || 5;
                 return (
-                  <div key={criterion} className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-zinc-200 font-medium">{criterion}</span>
-                    <div className="flex items-center gap-1">
+                  <div key={criterion} className="space-y-1.5">
+                    <p className="text-sm font-medium">{criterion}</p>
+                    <div className="grid grid-cols-5 gap-1.5">
                       {[1, 2, 3, 4, 5].map((val) => (
                         <button
                           key={val}
                           type="button"
-                          onClick={() =>
-                            setCriteriaScores((prev) => ({ ...prev, [criterion]: val }))
-                          }
-                          className={`w-7 h-7 rounded-lg text-xs font-mono font-semibold transition-all cursor-pointer ${
-                            val <= score
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                              : 'bg-zinc-950 text-zinc-600 border border-zinc-800'
-                          }`}
+                          data-on={val <= score}
+                          aria-label={`${criterion}: ${val} of 5`}
+                          onClick={() => setCriteriaScores((prev) => ({ ...prev, [criterion]: val }))}
+                          className="fr-score"
                         >
                           {val}
                         </button>
                       ))}
                     </div>
                   </div>
-                );
-              })}
-            </div>
+                ))}
+              </section>
 
-            {/* Gratuity Selector */}
-            <div className="space-y-2">
-              <label className="text-xs font-mono uppercase tracking-wider text-zinc-400 block">
-                Complimentary Tip / Tribute Awarded
+            <section className="space-y-2.5">
+              <label className="block">
+                <span className="text-lg font-bold display block mb-2">Your review</span>
+                <textarea
+                  rows={3}
+                  className="fr-input"
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  placeholder="What happened? Heroic saves, questionable driving, clutch moments."
+                />
               </label>
+            </section>
+
+            <section className="space-y-2.5">
+              <h3 className="text-lg font-bold">Say thanks</h3>
               <div className="flex flex-wrap gap-2">
                 {TIP_OPTIONS.map((tip) => (
                   <button
                     key={tip}
                     type="button"
+                    aria-pressed={selectedTip === tip}
                     onClick={() => setSelectedTip(tip)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-all cursor-pointer ${
-                      selectedTip === tip
-                        ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300'
-                        : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
-                    }`}
+                    className="fr-chip"
                   >
                     {tip}
                   </button>
                 ))}
               </div>
-            </div>
+            </section>
 
-            {/* Proof Verification */}
-            <div className="bg-zinc-900/50 border border-zinc-800/80 rounded-2xl p-4 space-y-3">
+            <section className="fr-card p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-mono uppercase tracking-wider text-zinc-400">
-                  Proof of Audit
-                </label>
-                <div className="flex bg-zinc-950 p-0.5 rounded-lg border border-zinc-800">
-                  <button
-                    type="button"
-                    onClick={() => setProofMode('stamp')}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer ${
-                      proofMode === 'stamp' ? 'bg-zinc-800 text-white' : 'text-zinc-500'
-                    }`}
-                  >
-                    <Stamp className="w-3 h-3" />
+                <h3 className="text-lg font-bold">Verify it happened</h3>
+                <div className="fr-seg" style={{ width: 170 }}>
+                  <button type="button" aria-pressed={proofMode === 'stamp'} onClick={() => setProofMode('stamp')}>
                     Stamp
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setProofMode('photo')}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer ${
-                      proofMode === 'photo' ? 'bg-zinc-800 text-white' : 'text-zinc-500'
-                    }`}
-                  >
-                    <Camera className="w-3 h-3" />
-                    Snapshot
+                  <button type="button" aria-pressed={proofMode === 'photo'} onClick={() => setProofMode('photo')}>
+                    Photo
                   </button>
                 </div>
               </div>
@@ -1175,115 +1122,81 @@ export default function App() {
                     <button
                       key={stamp}
                       type="button"
+                      aria-pressed={selectedStamp === stamp}
                       onClick={() => setSelectedStamp(stamp)}
-                      className={`p-2.5 rounded-xl border text-[10px] font-mono tracking-wider text-center transition-all cursor-pointer ${
-                        selectedStamp === stamp
-                          ? 'bg-emerald-500/10 border-emerald-500/50 text-emerald-300'
-                          : 'bg-zinc-950 border-zinc-800 text-zinc-500'
-                      }`}
+                      className="fr-chip justify-center"
                     >
-                      {stamp}
+                      {selectedStamp === stamp && <Stamp className="w-3.5 h-3.5" />}
+                      {sentence(stamp)}
                     </button>
                   ))}
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <label className="flex flex-col items-center justify-center border border-dashed border-zinc-700 hover:border-emerald-500/50 rounded-xl p-4 bg-zinc-950 cursor-pointer transition-colors">
-                    <Camera className="w-5 h-5 text-zinc-400 mb-1" />
-                    <span className="text-xs text-zinc-300">
-                      {proofPhoto ? 'Replace Snapshot' : 'Tap to Capture / Upload Snapshot'}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      capture="environment"
-                      onChange={handlePhotoUpload}
-                      className="hidden"
-                    />
+                  <label className="flex flex-col items-center justify-center rounded-xl p-5 cursor-pointer border border-dashed border-[#3a3049] bg-[#16121d] hover:border-[#ff6b81] transition-colors">
+                    <Camera className="w-5 h-5 mute mb-1" />
+                    <span className="text-sm">{proofPhoto ? 'Replace photo' : 'Take or upload a photo'}</span>
+                    <input type="file" accept="image/*" capture="environment" onChange={handlePhotoUpload} className="hidden" />
                   </label>
                   {proofPhoto && (
-                    <img
-                      src={proofPhoto}
-                      alt="Verification snapshot"
-                      className="w-full h-36 object-cover rounded-xl border border-zinc-800"
-                    />
+                    <img src={proofPhoto} alt="Verification" className="w-full h-40 object-cover rounded-xl border border-[#3a3049]" />
                   )}
                 </div>
               )}
-            </div>
+            </section>
 
-            {/* Optional Remarks */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-mono uppercase tracking-wider text-zinc-400 block">
-                Official Remarks (Optional)
-              </label>
-              <textarea
-                rows={2}
-                value={comment}
-                onChange={(e) => setComment(e.target.value)}
-                placeholder="Document any heroic saves, questionable driving, or clutch moments..."
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-zinc-950 font-bold py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-500/15 cursor-pointer"
-            >
+            <button type="submit" disabled={isSubmitting} className="fr-btn">
               <CheckCircle2 className="w-4 h-4" />
-              <span>{isSubmitting ? 'Publishing Receipt...' : 'Publish Friend Review'}</span>
+              <span>{isSubmitting ? 'Publishing' : 'Publish review'}</span>
             </button>
           </form>
         )}
 
-        {/* TAB 3: AUDIT FEED */}
+        {/* FEED */}
         {activeTab === 'ledger' && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-semibold text-white">Friend Audit Feed</h2>
-                <p className="text-xs text-zinc-400">
-                  Public receipts across your friend circle ({filteredReviews.length})
-                </p>
-              </div>
-            </div>
+          <div className="space-y-5">
+            <h2 className="text-3xl font-extrabold leading-tight">Feed</h2>
 
-            {/* Filter Pills */}
+            {currentUser && myStats && (
+              <div className="fr-card p-4 flex items-center gap-3.5">
+                <Avatar name={currentUser.displayName} size={52} />
+                <div className="min-w-0 flex-1">
+                  <p className="display font-bold text-lg truncate">{currentUser.displayName}</p>
+                  <p className="text-xs mute truncate">{currentUser.handle}</p>
+                  <p className="text-xs mute mt-1">
+                    {myStats.received} of you, {myStats.given} written
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="display text-3xl font-extrabold leading-none">
+                    {myStats.avg ? myStats.avg.toFixed(1) : '–'}
+                  </p>
+                  <p className="text-[11px] mute mt-1">your rating</p>
+                </div>
+              </div>
+            )}
+
             {currentUser && (
-              <div className="flex gap-1.5 bg-zinc-900/70 p-1 rounded-xl border border-zinc-800">
+              <div className="fr-seg">
                 {[
-                  { id: 'all', label: 'All Feed' },
-                  { id: 'about_me', label: 'About Me' },
-                  { id: 'by_me', label: 'By Me' },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setLedgerFilter(tab.id)}
-                    className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                      ledgerFilter === tab.id ? 'bg-zinc-800 text-white' : 'text-zinc-500'
-                    }`}
-                  >
-                    {tab.label}
+                  { id: 'all', label: 'Everyone' },
+                  { id: 'about_me', label: 'About me' },
+                  { id: 'by_me', label: 'By me' },
+                ].map((f) => (
+                  <button key={f.id} type="button" aria-pressed={ledgerFilter === f.id} onClick={() => setLedgerFilter(f.id)}>
+                    {f.label}
                   </button>
                 ))}
               </div>
             )}
 
             {filteredReviews.length === 0 ? (
-              <div className="bg-zinc-900/40 border border-zinc-800/80 rounded-2xl p-8 text-center space-y-3">
-                <Receipt className="w-8 h-8 text-zinc-600 mx-auto" />
-                <p className="text-sm font-medium text-zinc-300">No Audits Found</p>
-                <p className="text-xs text-zinc-500">
-                  Be the first to evaluate a friend and publish an indisputable receipt.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('create')}
-                  className="inline-flex items-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-white px-4 py-2 rounded-xl transition-colors cursor-pointer"
-                >
-                  Review a Friend
+              <div className="fr-card p-8 text-center space-y-3">
+                <MessageSquare className="w-8 h-8 mx-auto text-[#6d6280]" />
+                <p className="display text-lg font-bold">No reviews yet</p>
+                <p className="text-sm mute">Write the first one and put someone’s reputation on record.</p>
+                <button type="button" onClick={() => setActiveTab('create')} className="fr-btn" style={{ width: 'auto', display: 'inline-flex', padding: '.7rem 1.2rem' }}>
+                  Write a review
                 </button>
               </div>
             ) : (
@@ -1293,45 +1206,38 @@ export default function App() {
                     key={rev.id}
                     type="button"
                     onClick={() => setSelectedReceipt(rev)}
-                    className="w-full text-left bg-zinc-900/60 hover:bg-zinc-900 border border-zinc-800/90 rounded-2xl p-4 transition-all space-y-2.5 cursor-pointer"
+                    className="fr-card w-full text-left p-4 space-y-3 cursor-pointer hover:bg-[#261e33] transition-colors"
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
-                            {rev.subjectName}
-                          </span>
-                          <span className="text-[11px] text-zinc-500 flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            {rev.timestamp}
-                          </span>
-                        </div>
-                        <h3 className="text-sm font-semibold text-white mt-1.5">
-                          {rev.sessionTitle}
-                        </h3>
-                        <p className="text-xs text-zinc-400">
-                          {rev.category} · Reviewed by{' '}
-                          <span className="text-zinc-200">{rev.reviewerName}</span>
+                    <div className="flex items-center gap-3">
+                      <Avatar name={rev.reviewerName} size={38} />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm truncate">
+                          <span className="font-bold">{rev.reviewerName}</span>
+                          <span className="mute"> reviewed </span>
+                          <span className="font-bold">{rev.subjectName}</span>
                         </p>
+                        <p className="text-xs mute">{rev.timestamp}</p>
                       </div>
-
-                      <div className="flex items-center gap-1 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded-xl">
-                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                        <span className="text-xs font-bold text-amber-300">
-                          {rev.overallStars}.0
-                        </span>
+                      <div className="text-right">
+                        <Stars value={rev.overallStars} />
                       </div>
                     </div>
 
+                    <div>
+                      <h3 className="text-base font-bold">{rev.sessionTitle}</h3>
+                      <p className="text-xs mute">{rev.category}</p>
+                    </div>
+
                     {rev.comment && (
-                      <p className="text-xs text-zinc-300 italic bg-zinc-950/70 px-3 py-2 rounded-xl border border-zinc-800/60">
-                        "{rev.comment}"
-                      </p>
+                      <p className="text-[0.95rem] leading-relaxed border-l-2 border-[#ff6b81] pl-3">{rev.comment}</p>
                     )}
 
-                    <div className="flex items-center justify-between pt-1 text-[11px] font-mono text-emerald-400">
-                      <span>✓ {rev.proofStamp}</span>
-                      <span className="text-zinc-500 underline">Receipt #{rev.id}</span>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="inline-flex items-center gap-1.5 text-[#7be0a8]">
+                        <Check className="w-3.5 h-3.5" />
+                        {sentence(rev.proofStamp)}
+                      </span>
+                      <span className="mute">Receipt {rev.id}</span>
                     </div>
                   </button>
                 ))}
@@ -1340,155 +1246,131 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 4: SQUAD LEADERBOARD */}
+        {/* RANKINGS */}
         {activeTab === 'leaderboard' && (
           <div className="space-y-5">
             <div>
-              <h2 className="text-lg font-semibold text-white">Squad Leaderboard</h2>
-              <p className="text-xs text-zinc-400">
-                Friends ranked by verified average rating and audit volume
-              </p>
+              <h2 className="text-3xl font-extrabold leading-tight">Rankings</h2>
+              <p className="mute text-sm mt-1.5">Friends ranked by average rating, ties broken by review count.</p>
             </div>
 
             {leaderboard.length === 0 ? (
-              <div className="bg-zinc-900/40 border border-zinc-800/80 rounded-2xl p-8 text-center space-y-2">
-                <Trophy className="w-8 h-8 text-zinc-600 mx-auto" />
-                <p className="text-sm font-medium text-zinc-300">Rankings Unclaimed</p>
-                <p className="text-xs text-zinc-500">
-                  Submit a review on any friend to initialize the standings.
-                </p>
+              <div className="fr-card p-8 text-center space-y-2">
+                <Trophy className="w-8 h-8 mx-auto text-[#6d6280]" />
+                <p className="display text-lg font-bold">Nobody is ranked yet</p>
+                <p className="text-sm mute">Review a friend and the standings start here.</p>
               </div>
             ) : (
-              <div className="space-y-2.5">
-                {leaderboard.map((person, index) => {
-                  const isFirst = index === 0;
-                  return (
-                    <div
-                      key={person.key}
-                      className={`p-4 rounded-2xl border flex items-center justify-between gap-3 ${
-                        isFirst
-                          ? 'bg-gradient-to-r from-amber-500/10 to-zinc-900/80 border-amber-500/35'
-                          : 'bg-zinc-900/60 border-zinc-800'
-                      }`}
+              <ol className="space-y-2.5">
+                {leaderboard.map((person, index) => (
+                  <li
+                    key={person.key}
+                    className="fr-card p-4 flex items-center gap-3.5"
+                    style={index === 0 ? { borderColor: '#ffc247', background: '#2a2230' } : undefined}
+                  >
+                    <span
+                      className="display w-7 text-center text-xl font-extrabold"
+                      style={{ color: index === 0 ? '#ffc247' : '#a99dbb' }}
                     >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div
-                          className={`w-8 h-8 rounded-xl font-mono text-xs font-bold flex items-center justify-center shrink-0 ${
-                            isFirst
-                              ? 'bg-amber-400 text-zinc-950'
-                              : 'bg-zinc-800 text-zinc-300'
-                          }`}
-                        >
-                          #{index + 1}
-                        </div>
-                        <div className="truncate">
-                          <p className="text-sm font-bold text-white truncate">{person.name}</p>
-                          <p className="text-[11px] text-zinc-400 truncate">
-                            {person.count} {person.count === 1 ? 'audit' : 'audits'} ·{' '}
-                            {person.fiveStarRate}% 5★ · Top: {person.topCategory}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="text-right shrink-0">
-                        <div className="flex items-center justify-end gap-1">
-                          <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-                          <span className="text-base font-bold text-white">{person.avgRating}</span>
-                        </div>
-                        <span className="text-[10px] font-mono text-zinc-500">/ 5.00</span>
-                      </div>
+                      {index + 1}
+                    </span>
+                    <Avatar name={person.name} size={44} />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold truncate flex items-center gap-1.5">
+                        {person.name}
+                        {index === 0 && <Trophy className="w-4 h-4 text-[#ffc247]" />}
+                      </p>
+                      <p className="text-xs mute truncate">
+                        {person.count} {person.count === 1 ? 'review' : 'reviews'}, {person.fiveStarRate}% five-star
+                      </p>
+                      <p className="text-xs mute truncate">Best at {person.topCategory}</p>
                     </div>
-                  );
-                })}
-              </div>
+                    <div className="text-right">
+                      <p className="display text-2xl font-extrabold leading-none">{person.avgRating}</p>
+                      <Stars value={Math.round(person.numericAvg)} size={11} />
+                    </div>
+                  </li>
+                ))}
+              </ol>
             )}
           </div>
         )}
       </main>
 
-      {/* Thermal Receipt Modal */}
+      {/* Receipt */}
       {selectedReceipt && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-zinc-100 text-zinc-900 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="bg-zinc-900 text-white px-5 py-3.5 flex items-center justify-between">
-              <span className="text-xs font-mono tracking-widest uppercase">
-                OFFICIAL AUDIT RECEIPT
-              </span>
-              <button
-                type="button"
-                onClick={() => setSelectedReceipt(null)}
-                className="text-zinc-400 hover:text-white cursor-pointer"
-              >
-                <X className="w-4 h-4" />
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Review receipt"
+          onClick={() => setSelectedReceipt(null)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm bg-stone-100 text-stone-900 rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] overflow-y-auto">
+            <div className="px-5 py-3.5 flex items-center justify-between bg-[#211a2c] text-white">
+              <span className="display font-bold">Review receipt</span>
+              <button type="button" onClick={() => setSelectedReceipt(null)} aria-label="Close" className="text-[#a99dbb] hover:text-white cursor-pointer">
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="p-5 font-mono text-xs space-y-4">
-              <div className="text-center border-b border-dashed border-zinc-300 pb-3">
-                <p className="font-bold text-sm tracking-tight">FRIEND REVIEW PROTOCOL</p>
-                <p className="text-[11px] text-zinc-500 mt-0.5">
-                  ID: #{selectedReceipt.id} · {selectedReceipt.timestamp}
+              <div className="text-center border-b border-dashed border-stone-400 pb-3">
+                <p className="font-bold text-sm">FRIEND REVIEW</p>
+                <p className="text-[11px] text-stone-500 mt-0.5">
+                  {selectedReceipt.id}, {selectedReceipt.timestamp}
                 </p>
               </div>
 
-              <div className="space-y-1 text-[11px]">
-                <div className="flex justify-between">
-                  <span className="text-zinc-500">SUBJECT:</span>
-                  <span className="font-bold">{selectedReceipt.subjectName}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-zinc-500">REVIEWED BY:</span>
-                  <span>{selectedReceipt.reviewerName}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-zinc-500">SESSION:</span>
-                  <span>{selectedReceipt.sessionTitle}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-zinc-500">CATEGORY:</span>
-                  <span>{selectedReceipt.category}</span>
-                </div>
-              </div>
-
-              <div className="border-t border-b border-dashed border-zinc-300 py-3 space-y-1.5">
-                {Object.entries(selectedReceipt.criteriaScores || {}).map(([key, val]) => (
-                  <div key={key} className="flex justify-between text-[11px]">
-                    <span className="text-zinc-600">{key}</span>
-                    <span className="font-bold">{val}/5 ★</span>
+              <div className="space-y-1">
+                {[
+                  ['Subject', selectedReceipt.subjectName],
+                  ['Reviewer', selectedReceipt.reviewerName],
+                  ['What', selectedReceipt.sessionTitle],
+                  ['Category', selectedReceipt.category],
+                ].map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-4">
+                    <span className="text-stone-500">{k}</span>
+                    <span className="font-bold text-right">{v}</span>
                   </div>
                 ))}
-                <div className="flex justify-between text-xs font-bold pt-2 border-t border-zinc-200">
-                  <span>OVERALL VERDICT</span>
-                  <span>{selectedReceipt.overallStars}.0 / 5.0 ★</span>
+              </div>
+
+              <div className="border-y border-dashed border-stone-400 py-3 space-y-1.5">
+                {Object.entries(selectedReceipt.criteriaScores || {}).map(([key, val]) => (
+                  <div key={key} className="flex justify-between">
+                    <span className="text-stone-600">{key}</span>
+                    <span className="font-bold">{val}/5</span>
+                  </div>
+                ))}
+                <div className="flex justify-between text-sm font-bold pt-2 border-t border-stone-300">
+                  <span>Overall</span>
+                  <span>{selectedReceipt.overallStars}/5</span>
                 </div>
-                <div className="flex justify-between text-[11px] text-zinc-600">
-                  <span>TRIBUTE / TIP</span>
+                <div className="flex justify-between text-stone-600">
+                  <span>Thank-you</span>
                   <span>{selectedReceipt.tip}</span>
                 </div>
               </div>
 
               {selectedReceipt.comment && (
-                <div className="bg-zinc-200/70 p-2.5 rounded-lg text-[11px] italic text-zinc-700">
-                  "{selectedReceipt.comment}"
-                </div>
+                <p className="bg-stone-200 p-2.5 rounded-lg italic text-stone-700 font-sans text-sm">
+                  “{selectedReceipt.comment}”
+                </p>
               )}
 
               {selectedReceipt.proofPhoto && (
-                <img
-                  src={selectedReceipt.proofPhoto}
-                  alt="Proof"
-                  className="w-full h-32 object-cover rounded-lg border border-zinc-300"
-                />
+                <img src={selectedReceipt.proofPhoto} alt="Verification" className="w-full h-32 object-cover rounded-lg border border-stone-300" />
               )}
 
-              <div className="border-2 border-emerald-700 text-emerald-800 font-bold text-center py-1.5 rounded-lg tracking-widest text-[11px]">
-                ✓ {selectedReceipt.proofStamp}
+              <div className="border-2 border-emerald-700 text-emerald-800 font-bold text-center py-1.5 rounded-lg">
+                ✓ {sentence(selectedReceipt.proofStamp)}
               </div>
 
               <button
                 type="button"
                 onClick={() => setSelectedReceipt(null)}
-                className="w-full bg-zinc-900 hover:bg-zinc-800 text-white font-sans font-semibold py-2.5 rounded-xl text-xs transition-colors cursor-pointer"
+                className="w-full bg-[#211a2c] hover:bg-[#2d243c] text-white font-sans font-semibold py-2.5 rounded-xl text-sm transition-colors cursor-pointer"
               >
                 Done
               </button>
@@ -1497,28 +1379,19 @@ export default function App() {
         </div>
       )}
 
-      {/* Bottom Navigation Bar */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 bg-zinc-950/95 backdrop-blur-md border-t border-zinc-800/80 flex justify-center">
-        <div className="w-full max-w-md grid grid-cols-4 py-2 px-2">
-          {[
-            { id: 'create', label: 'Review Friend', icon: Plus },
-            { id: 'kiosk', label: 'Rate', icon: Star },
-            { id: 'ledger', label: 'Feed', icon: Receipt },
-            { id: 'leaderboard', label: 'Rankings', icon: Trophy },
-          ].map((tab) => {
+      <nav className="fr-nav fixed bottom-0 inset-x-0 z-30 flex justify-center" aria-label="Main">
+        <div className="w-full max-w-md grid grid-cols-4 px-2 pb-1">
+          {nav.map((tab) => {
             const Icon = tab.icon;
-            const active = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
+                aria-current={activeTab === tab.id ? 'page' : undefined}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors cursor-pointer ${
-                  active ? 'text-emerald-400' : 'text-zinc-500 hover:text-zinc-300'
-                }`}
               >
-                <Icon className="w-4 h-4 mb-1" />
-                <span className="text-[10px] font-medium">{tab.label}</span>
+                <Icon className="w-5 h-5" />
+                {tab.label}
               </button>
             );
           })}
