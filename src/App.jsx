@@ -1067,11 +1067,11 @@ export default function App() {
                         >
                           {val}
                         </button>
-                      ))}
+                      ));}
                     </div>
                   </div>
-                );
-              })};
+                )
+              })}
             </section>
 
             <section className="space-y-2.5">
