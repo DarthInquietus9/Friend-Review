@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   Star,
   Car,
@@ -31,6 +31,8 @@ import {
   Flame,
   Gift,
   AlertCircle,
+  Bell,
+  CheckCheck,
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
 
@@ -144,6 +146,232 @@ function getInitialKioskSessionFromURL() {
   };
 }
 
+function AuditBell({
+  supabaseClient,
+  currentUserId,
+  refreshSignal,
+  onMarkReadSuccess,
+  onSelectAudit,
+}) {
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadItems, setUnreadItems] = useState([]);
+  const [isOpen, setIsOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const dropdownRef = useRef(null);
+
+  const fetchUnreadCount = useCallback(async () => {
+    if (!supabaseClient || !currentUserId) return;
+
+    const { count, error } = await supabaseClient
+      .from('reviews')
+      .select('id', { count: 'exact', head: true })
+      .eq('subject_id', currentUserId)
+      .is('read_at', null);
+
+    if (!error && count !== null) {
+      setUnreadCount(count);
+    }
+  }, [supabaseClient, currentUserId]);
+
+  const loadUnreadItems = useCallback(async () => {
+    if (!supabaseClient || !currentUserId) return;
+    setLoading(true);
+
+    const { data, error } = await supabaseClient
+      .from('reviews')
+      .select('id, session_title, host_name, reviewer_name, category, overall_stars, tip, created_at')
+      .eq('subject_id', currentUserId)
+      .is('read_at', null)
+      .order('created_at', { ascending: false })
+      .limit(15);
+
+    if (!error && data) {
+      setUnreadItems(data);
+    }
+    setLoading(false);
+  }, [supabaseClient, currentUserId]);
+
+  useEffect(() => {
+    if (!supabaseClient || !currentUserId) return;
+
+    fetchUnreadCount();
+
+    const channel = supabaseClient
+      .channel(`unread-audits-${currentUserId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'reviews',
+          filter: `subject_id=eq.${currentUserId}`,
+        },
+        () => {
+          fetchUnreadCount();
+          if (isOpen) loadUnreadItems();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabaseClient.removeChannel(channel);
+    };
+  }, [supabaseClient, currentUserId, refreshSignal, isOpen, fetchUnreadCount, loadUnreadItems]);
+
+  useEffect(() => {
+    if (isOpen) loadUnreadItems();
+  }, [isOpen, loadUnreadItems]);
+
+  useEffect(() => {
+    const onOutsideClick = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutsideClick);
+    return () => document.removeEventListener('mousedown', onOutsideClick);
+  }, []);
+
+  const markAsRead = async (reviewId) => {
+    if (!supabaseClient || !currentUserId) return;
+    const readAt = new Date().toISOString();
+
+    const { error } = await supabaseClient
+      .from('reviews')
+      .update({ read_at: readAt })
+      .eq('id', reviewId)
+      .eq('subject_id', currentUserId)
+      .is('read_at', null);
+
+    if (!error) {
+      setUnreadItems((prev) => prev.filter((item) => item.id !== reviewId));
+      setUnreadCount((prev) => Math.max(0, prev - 1));
+      onMarkReadSuccess?.([reviewId], readAt);
+    }
+  };
+
+  const markAllAsRead = async () => {
+    if (!supabaseClient || !currentUserId || unreadCount === 0) return;
+    const readAt = new Date().toISOString();
+    const idsToMark = unreadItems.map((item) => item.id);
+
+    const { error } = await supabaseClient
+      .from('reviews')
+      .update({ read_at: readAt })
+      .eq('subject_id', currentUserId)
+      .is('read_at', null);
+
+    if (!error) {
+      setUnreadItems([]);
+      setUnreadCount(0);
+      onMarkReadSuccess?.(idsToMark, readAt, true);
+    }
+  };
+
+  if (!supabaseClient || !currentUserId) return null;
+
+  return (
+    <div className="relative shrink-0" ref={dropdownRef}>
+      <button
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-label="Unread audits"
+        className="relative p-2 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 active:scale-95 border border-white/[0.08] text-zinc-300 hover:text-white transition-all cursor-pointer"
+      >
+        <Bell className="w-3.5 h-3.5" />
+        {unreadCount > 0 && (
+          <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-rose-500 text-[9px] font-mono font-extrabold text-white flex items-center justify-center ring-2 ring-[#070908]">
+            {unreadCount > 99 ? '99+' : unreadCount}
+          </span>
+        )}
+      </button>
+
+      {isOpen && (
+        <div className="fixed sm:absolute right-3 sm:right-0 mt-2 w-[calc(100vw-1.5rem)] max-w-xs rounded-2xl border border-white/[0.1] bg-zinc-950/95 backdrop-blur-xl shadow-2xl overflow-hidden z-50">
+          <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-white/[0.07]">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-white">Unread Audits</span>
+              {unreadCount > 0 && (
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                  {unreadCount}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1">
+              {unreadItems.length > 0 && (
+                <button
+                  type="button"
+                  onClick={markAllAsRead}
+                  className="inline-flex items-center gap-1 text-[11px] text-emerald-400 hover:text-emerald-300 px-2 py-1 rounded-lg hover:bg-white/[0.05] cursor-pointer"
+                >
+                  <CheckCheck className="w-3 h-3" />
+                  Clear all
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="p-1 text-zinc-500 hover:text-white rounded-lg cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="max-h-72 overflow-y-auto divide-y divide-white/[0.06]">
+            {loading ? (
+              <div className="py-7 text-center text-xs font-mono text-zinc-500">
+                Checking receipts...
+              </div>
+            ) : unreadItems.length === 0 ? (
+              <div className="py-7 px-4 text-center space-y-1">
+                <p className="text-xs font-semibold text-zinc-200">No unread verdicts</p>
+                <p className="text-[11px] text-zinc-500">
+                  Your squad hasn&apos;t roasted you behind your back yet.
+                </p>
+              </div>
+            ) : (
+              unreadItems.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={async () => {
+                    await markAsRead(item.id);
+                    setIsOpen(false);
+                    onSelectAudit?.(item);
+                  }}
+                  className="w-full text-left px-3.5 py-3 hover:bg-white/[0.04] transition-colors flex items-start gap-2.5 cursor-pointer"
+                >
+                  <span className="mt-1.5 w-2 h-2 rounded-full bg-rose-400 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-white truncate">
+                        {item.session_title}
+                      </p>
+                      <span className="inline-flex items-center gap-0.5 text-[11px] font-mono text-amber-300 shrink-0">
+                        <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                        {item.overall_stars}.0
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-zinc-400 truncate mt-0.5">
+                      by {item.reviewer_name || 'Anonymous'} · {item.category}
+                    </p>
+                    {item.tip && item.tip !== 'None ($0.00)' && (
+                      <span className="inline-block mt-1.5 text-[10px] font-mono text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded-md">
+                        {item.tip}
+                      </span>
+                    )}
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function App() {
   const initialSharedSession = useMemo(() => getInitialKioskSessionFromURL(), []);
 
@@ -175,6 +403,7 @@ export default function App() {
   });
 
   const [cloudStatus, setCloudStatus] = useState(supabase ? 'syncing' : 'offline');
+  const [bellRefreshSignal, setBellRefreshSignal] = useState(0);
 
   // Active session configuration (auditing a friend)
   const [sessionConfig, setSessionConfig] = useState(
@@ -308,6 +537,7 @@ export default function App() {
         tip: row.tip ?? 'None ($0.00)',
         proofStamp: row.proof_stamp ?? 'VERIFIED IN PERSON',
         proofPhoto: row.proof_photo ?? null,
+        readAt: row.read_at ?? null,
         timestamp: new Date(row.created_at).toLocaleString([], {
           month: 'short',
           day: 'numeric',
@@ -433,6 +663,71 @@ export default function App() {
     return profiles.filter((p) => p.id !== currentUser?.id);
   }, [profiles, currentUser]);
 
+  const resolveSubjectId = (typedName, explicitSubjectId) => {
+    if (explicitSubjectId) return explicitSubjectId;
+
+    const normalized = typedName.trim().toLowerCase();
+    if (!normalized) return null;
+
+    const exactMatches = profiles.filter(
+      (p) =>
+        p.display_name?.trim().toLowerCase() === normalized ||
+        p.handle?.replace(/^@/, '').toLowerCase() === normalized
+    );
+
+    return exactMatches.length === 1 ? exactMatches[0].id : null;
+  };
+
+  const markReviewReadInState = useCallback(
+    (reviewIds, readAt, clearAllForUser = false) => {
+      const idSet = new Set(reviewIds || []);
+      setReviews((prev) =>
+        prev.map((rev) => {
+          const matchesId = idSet.has(rev.id);
+          const matchesUserAll =
+            clearAllForUser && currentUser?.id && rev.subjectId === currentUser.id && !rev.readAt;
+          if (matchesId || matchesUserAll) {
+            return { ...rev, readAt };
+          }
+          return rev;
+        })
+      );
+
+      setSelectedReceipt((prev) => {
+        if (!prev) return prev;
+        if (idSet.has(prev.id) || (clearAllForUser && prev.subjectId === currentUser?.id)) {
+          return { ...prev, readAt };
+        }
+        return prev;
+      });
+    },
+    [currentUser?.id]
+  );
+
+  const handleOpenReceipt = async (review) => {
+    setSelectedReceipt(review);
+
+    if (
+      supabase &&
+      currentUser?.id &&
+      review.subjectId === currentUser.id &&
+      !review.readAt
+    ) {
+      const readAt = new Date().toISOString();
+      const { error } = await supabase
+        .from('reviews')
+        .update({ read_at: readAt })
+        .eq('id', review.id)
+        .eq('subject_id', currentUser.id)
+        .is('read_at', null);
+
+      if (!error) {
+        markReviewReadInState([review.id], readAt);
+        setBellRefreshSignal((n) => n + 1);
+      }
+    }
+  };
+
   // Session Builder Handlers
   const handleSelectCategory = (cat) => {
     setSessionConfig((prev) => ({
@@ -497,13 +792,14 @@ export default function App() {
 
   const handleCopyShareLink = async () => {
     const targetName = sessionConfig.subjectName.trim() || 'Friend';
+    const resolvedId = resolveSubjectId(targetName, sessionConfig.subjectId);
     const url = new URL(window.location.origin + window.location.pathname);
     url.searchParams.set('kiosk', '1');
     url.searchParams.set('cat', sessionConfig.categoryId);
     url.searchParams.set('title', sessionConfig.title.trim() || currentCategory.defaultTitle);
     url.searchParams.set('subject', targetName);
-    if (sessionConfig.subjectId) {
-      url.searchParams.set('subjectId', sessionConfig.subjectId);
+    if (resolvedId) {
+      url.searchParams.set('subjectId', resolvedId);
     }
     url.searchParams.set('criteria', sessionConfig.criteria.join('|'));
 
@@ -546,13 +842,14 @@ export default function App() {
     const receiptId = `FR-${Math.floor(1000 + Math.random() * 9000)}`;
     const now = new Date();
     const subjectNameClean = sessionConfig.subjectName.trim() || 'Unnamed Friend';
+    const resolvedSubjectId = resolveSubjectId(subjectNameClean, sessionConfig.subjectId);
     const reviewerNameClean = currentUser?.displayName || 'Guest Auditor';
 
     const newReview = {
       id: receiptId,
       sessionTitle: sessionConfig.title.trim() || currentCategory.defaultTitle,
       subjectName: subjectNameClean,
-      subjectId: sessionConfig.subjectId || null,
+      subjectId: resolvedSubjectId,
       reviewerName: reviewerNameClean,
       reviewerId: currentUser?.id || null,
       category: currentCategory.label,
@@ -562,6 +859,7 @@ export default function App() {
       tip: selectedTip,
       proofStamp: proofMode === 'photo' && proofPhoto ? 'PHOTO SNAPSHOT ATTACHED' : selectedStamp,
       proofPhoto: proofMode === 'photo' ? proofPhoto : null,
+      readAt: null,
       timestamp: now.toLocaleString([], {
         month: 'short',
         day: 'numeric',
@@ -588,10 +886,14 @@ export default function App() {
           tip: newReview.tip,
           proof_stamp: newReview.proofStamp,
           proof_photo: newReview.proofPhoto,
+          read_at: null,
         },
       ]);
 
       setCloudStatus(error ? 'error' : 'connected');
+      if (!error) {
+        setBellRefreshSignal((n) => n + 1);
+      }
     }
 
     if (window.location.search.includes('kiosk=1')) {
@@ -825,7 +1127,7 @@ export default function App() {
       <div className="pointer-events-none fixed -top-32 left-1/2 -translate-x-1/2 w-[30rem] h-72 rounded-full bg-emerald-500/[0.07] blur-3xl z-0" />
 
       {/* Top App Bar */}
-      <header className="w-full max-w-md border-b border-white/[0.07] bg-[#070908]/85 backdrop-blur-xl sticky top-0 z-30 px-4 py-3 flex items-center justify-between">
+      <header className="w-full max-w-md border-b border-white/[0.07] bg-[#070908]/85 backdrop-blur-xl sticky top-0 z-30 px-4 py-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-emerald-950/50 border border-emerald-400/30 flex items-center justify-center shrink-0">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
@@ -847,7 +1149,21 @@ export default function App() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <AuditBell
+            supabaseClient={supabase}
+            currentUserId={currentUser?.id}
+            refreshSignal={bellRefreshSignal}
+            onMarkReadSuccess={markReviewReadInState}
+            onSelectAudit={(row) => {
+              const matched = reviews.find((r) => r.id === row.id);
+              if (matched) {
+                handleOpenReceipt({ ...matched, readAt: matched.readAt || new Date().toISOString() });
+                setActiveTab('ledger');
+              }
+            }}
+          />
+
           <div
             title={`Cloud status: ${cloudStatus}`}
             className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono border ${
@@ -1124,7 +1440,7 @@ export default function App() {
                   required
                   value={sessionConfig.subjectName}
                   onChange={(e) =>
-                    setSessionConfig({ ...sessionConfig, subjectName: e.target.value })
+                    setSessionConfig({ ...sessionConfig, subjectName: e.target.value, subjectId: null })
                   }
                   placeholder="Enter friend's name"
                   className="w-full bg-zinc-950 border border-amber-500/35 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-400"
@@ -1381,69 +1697,85 @@ export default function App() {
               </div>
             ) : (
               <div className="space-y-3">
-                {filteredReviews.map((rev) => (
-                  <button
-                    key={rev.id}
-                    type="button"
-                    onClick={() => setSelectedReceipt(rev)}
-                    className="w-full text-left bg-zinc-900/60 hover:bg-zinc-900 active:scale-[0.99] border border-white/[0.08] hover:border-emerald-500/35 rounded-3xl p-4 transition-all space-y-3 cursor-pointer"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-9 h-9 rounded-2xl bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 font-mono text-xs font-bold flex items-center justify-center shrink-0">
-                          {getInitials(rev.subjectName)}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs font-bold text-white truncate">
-                              {rev.subjectName}
-                            </span>
-                            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.05] text-zinc-300 border border-white/[0.08]">
-                              {rev.category}
-                            </span>
+                {filteredReviews.map((rev) => {
+                  const isUnreadForCurrentUser =
+                    !rev.readAt &&
+                    currentUser?.id &&
+                    (rev.subjectId === currentUser.id ||
+                      rev.subjectName.toLowerCase() === currentUser.displayName.toLowerCase());
+
+                  return (
+                    <button
+                      key={rev.id}
+                      type="button"
+                      onClick={() => handleOpenReceipt(rev)}
+                      className="w-full text-left bg-zinc-900/60 hover:bg-zinc-900 active:scale-[0.99] border border-white/[0.08] hover:border-emerald-500/35 rounded-3xl p-4 transition-all space-y-3 cursor-pointer"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-9 h-9 rounded-2xl bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                            {getInitials(rev.subjectName)}
                           </div>
-                          <p className="text-[11px] text-zinc-400 flex items-center gap-1.5 mt-0.5">
-                            <span>by {rev.reviewerName}</span>
-                            <span>·</span>
-                            <span className="inline-flex items-center gap-0.5 text-zinc-500">
-                              <Clock className="w-3 h-3" />
-                              {rev.timestamp}
-                            </span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-xs font-bold text-white truncate">
+                                {rev.subjectName}
+                              </span>
+                              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.05] text-zinc-300 border border-white/[0.08]">
+                                {rev.category}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-zinc-400 flex items-center gap-1.5 mt-0.5">
+                              <span>by {rev.reviewerName}</span>
+                              <span>·</span>
+                              <span className="inline-flex items-center gap-0.5 text-zinc-500">
+                                <Clock className="w-3 h-3" />
+                                {rev.timestamp}
+                              </span>
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1 bg-amber-400/10 border border-amber-400/25 px-2.5 py-1 rounded-full shrink-0">
+                          <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                          <span className="text-xs font-extrabold text-amber-300">
+                            {rev.overallStars}.0
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="pl-11 space-y-2">
+                        <h3 className="text-sm font-bold text-zinc-100">{rev.sessionTitle}</h3>
+
+                        {rev.comment && (
+                          <p className="text-xs text-zinc-300 italic bg-zinc-950/75 px-3 py-2 rounded-2xl border border-white/[0.06]">
+                            &ldquo;{rev.comment}&rdquo;
                           </p>
+                        )}
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-mono">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-emerald-400">✓ {rev.proofStamp}</span>
+                            {rev.tip && rev.tip !== 'None ($0.00)' && (
+                              <span className="text-amber-300/90 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full text-[10px]">
+                                {rev.tip}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {isUnreadForCurrentUser && (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-mono text-rose-300 bg-rose-500/15 border border-rose-500/30 px-1.5 py-0.5 rounded-full">
+                                <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
+                                NEW
+                              </span>
+                            )}
+                            <span className="text-zinc-500 underline">#{rev.id}</span>
+                          </div>
                         </div>
                       </div>
-
-                      <div className="flex items-center gap-1 bg-amber-400/10 border border-amber-400/25 px-2.5 py-1 rounded-full shrink-0">
-                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                        <span className="text-xs font-extrabold text-amber-300">
-                          {rev.overallStars}.0
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="pl-11 space-y-2">
-                      <h3 className="text-sm font-bold text-zinc-100">{rev.sessionTitle}</h3>
-
-                      {rev.comment && (
-                        <p className="text-xs text-zinc-300 italic bg-zinc-950/75 px-3 py-2 rounded-2xl border border-white/[0.06]">
-                          "{rev.comment}"
-                        </p>
-                      )}
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-mono">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-emerald-400">✓ {rev.proofStamp}</span>
-                          {rev.tip && rev.tip !== 'None ($0.00)' && (
-                            <span className="text-amber-300/90 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full text-[10px]">
-                              {rev.tip}
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-zinc-500 underline">#{rev.id}</span>
-                      </div>
-                    </div>
-                  </button>
-                ))}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -1595,7 +1927,7 @@ export default function App() {
 
               {selectedReceipt.comment && (
                 <div className="bg-zinc-200/70 p-2.5 rounded-xl text-[11px] italic text-zinc-700">
-                  "{selectedReceipt.comment}"
+                  &ldquo;{selectedReceipt.comment}&rdquo;
                 </div>
               )}
 
