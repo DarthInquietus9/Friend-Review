@@ -35,6 +35,7 @@ import {
   CheckCheck,
 } from 'lucide-react';
 import { supabase } from './supabaseClient';
+import { Analytics } from "@vercel/analytics/react"
 
 const STORAGE_KEY = 'friend_review_peer_ledger_v2';
 const LOCAL_USER_KEY = 'friend_review_local_user_v1';
