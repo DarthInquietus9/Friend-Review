@@ -105,7 +105,52 @@ const STAR_LABELS = {
   5: 'God-Tier Service — Zero notes, undeniable excellence',
 };
 
-const TIP_OPTIONS = ['None ($0.00)', '1x Coffee', '1x Snack Run', 'Aux Privileges', 'Eternal Gratitude'];
+const GENERAL_TIPS = [
+  'None ($0.00)',
+  '1x Coffee',
+  '1x Snack Run',
+  'Eternal Gratitude',
+  'Thoughts & Prayers',
+  '1x Unsolicited Life Advice',
+];
+
+const CATEGORY_TIPS = {
+  chauffeur: [
+    'Aux Privileges',
+    'Shotgun Pass',
+    '1x Tolls (Imaginary)',
+    'Brake-Check Immunity',
+    'Banished to Back Left',
+  ],
+  food: [
+    'Last Bite Immunity',
+    '1x Tap Water (Sparkling)',
+    'Menu Veto Power',
+    'Split-Bill Amnesty',
+    'Dessert Probation',
+  ],
+  support: [
+    '1x Emotional Coupon',
+    'Zero-Roast Pass',
+    '2AM Voice Note Credit',
+    'Therapy-Speak Tax',
+    'Hug (Pending Consent)',
+  ],
+  favor: [
+    '1x Debt Forgiveness',
+    'Priority Queue Token',
+    'Errand Immunity',
+    'Late-Reply Grace',
+    'Favor Credit (Non-Transferable)',
+  ],
+  custom: [
+    'Chaos Stipend',
+    'Plot Armor Grant',
+    'Appeals Court Waiver',
+    '1x Mystery Tribute',
+    'Meme Rights',
+  ],
+};
 
 const STAMP_OPTIONS = [
   'VERIFIED IN PERSON',
@@ -423,7 +468,10 @@ export default function App() {
   const [overallStars, setOverallStars] = useState(5);
   const [criteriaScores, setCriteriaScores] = useState({});
   const [comment, setComment] = useState('');
-  const [selectedTip, setSelectedTip] = useState('1x Coffee');
+  const [selectedTip, setSelectedTip] = useState(
+    CATEGORY_TIPS[initialSharedSession?.categoryId || 'chauffeur']?.[0] || GENERAL_TIPS[1]
+  );
+  const [customTip, setCustomTip] = useState('');
   const [proofMode, setProofMode] = useState('stamp');
   const [selectedStamp, setSelectedStamp] = useState(STAMP_OPTIONS[0]);
   const [proofPhoto, setProofPhoto] = useState(null);
@@ -659,6 +707,11 @@ export default function App() {
     [sessionConfig.categoryId]
   );
 
+  const activeCategoryTips = useMemo(
+    () => CATEGORY_TIPS[sessionConfig.categoryId] || [],
+    [sessionConfig.categoryId]
+  );
+
   const peerRoster = useMemo(() => {
     return profiles.filter((p) => p.id !== currentUser?.id);
   }, [profiles, currentUser]);
@@ -730,6 +783,9 @@ export default function App() {
 
   // Session Builder Handlers
   const handleSelectCategory = (cat) => {
+    const defaultTip = CATEGORY_TIPS[cat.id]?.[0] || GENERAL_TIPS[1];
+    setSelectedTip(defaultTip);
+    setCustomTip('');
     setSessionConfig((prev) => ({
       ...prev,
       categoryId: cat.id,
@@ -783,7 +839,8 @@ export default function App() {
     });
     setCriteriaScores(resetScores);
     setComment('');
-    setSelectedTip('1x Coffee');
+    setSelectedTip(CATEGORY_TIPS[sessionConfig.categoryId]?.[0] || GENERAL_TIPS[1]);
+    setCustomTip('');
     setProofMode('stamp');
     setSelectedStamp(STAMP_OPTIONS[0]);
     setProofPhoto(null);
@@ -844,6 +901,7 @@ export default function App() {
     const subjectNameClean = sessionConfig.subjectName.trim() || 'Unnamed Friend';
     const resolvedSubjectId = resolveSubjectId(subjectNameClean, sessionConfig.subjectId);
     const reviewerNameClean = currentUser?.displayName || 'Guest Auditor';
+    const finalTip = customTip.trim() || selectedTip || 'None ($0.00)';
 
     const newReview = {
       id: receiptId,
@@ -856,7 +914,7 @@ export default function App() {
       overallStars,
       criteriaScores: { ...criteriaScores },
       comment: comment.trim(),
-      tip: selectedTip,
+      tip: finalTip,
       proofStamp: proofMode === 'photo' && proofPhoto ? 'PHOTO SNAPSHOT ATTACHED' : selectedStamp,
       proofPhoto: proofMode === 'photo' ? proofPhoto : null,
       readAt: null,
@@ -1518,27 +1576,86 @@ export default function App() {
               })}
             </div>
 
-            {/* Gratuity Selector */}
-            <div className="space-y-2">
+            {/* Expanded Gratuity Selector */}
+            <div className="bg-zinc-900/55 border border-white/[0.08] rounded-3xl p-4 space-y-3.5">
               <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
                 <Gift className="w-3.5 h-3.5 text-emerald-400" />
                 Complimentary Tip / Tribute Awarded
               </label>
-              <div className="flex flex-wrap gap-2">
-                {TIP_OPTIONS.map((tip) => (
-                  <button
-                    key={tip}
-                    type="button"
-                    onClick={() => setSelectedTip(tip)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all active:scale-95 cursor-pointer ${
-                      selectedTip === tip
-                        ? 'bg-emerald-400/20 border-emerald-400/60 text-emerald-200'
-                        : 'bg-zinc-900/60 border-white/[0.07] text-zinc-400 hover:text-zinc-200'
-                    }`}
-                  >
-                    {tip}
-                  </button>
-                ))}
+
+              {/* Category Specials */}
+              {activeCategoryTips.length > 0 && (
+                <div className="space-y-1.5">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-400/90 block">
+                    {currentCategory.shortLabel} Specials
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeCategoryTips.map((tip) => {
+                      const active = !customTip.trim() && selectedTip === tip;
+                      return (
+                        <button
+                          key={tip}
+                          type="button"
+                          onClick={() => {
+                            setSelectedTip(tip);
+                            setCustomTip('');
+                          }}
+                          className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all active:scale-95 cursor-pointer ${
+                            active
+                              ? 'bg-emerald-400/20 border-emerald-400/70 text-emerald-200 shadow-[0_0_12px_rgba(52,211,153,0.16)]'
+                              : 'bg-zinc-950/70 border-emerald-500/20 text-zinc-300 hover:border-emerald-400/40'
+                          }`}
+                        >
+                          {tip}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* General Tributes */}
+              <div className="space-y-1.5">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 block">
+                  General Tributes
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {GENERAL_TIPS.map((tip) => {
+                    const active = !customTip.trim() && selectedTip === tip;
+                    return (
+                      <button
+                        key={tip}
+                        type="button"
+                        onClick={() => {
+                          setSelectedTip(tip);
+                          setCustomTip('');
+                        }}
+                        className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all active:scale-95 cursor-pointer ${
+                          active
+                            ? 'bg-emerald-400/20 border-emerald-400/60 text-emerald-200'
+                            : 'bg-zinc-950/50 border-white/[0.07] text-zinc-400 hover:text-zinc-200'
+                        }`}
+                      >
+                        {tip}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Emergency Custom One-Liner Tip */}
+              <div className="pt-1 border-t border-white/[0.06] space-y-1.5">
+                <label className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 block">
+                  Or Write a Custom Joke Tip
+                </label>
+                <input
+                  type="text"
+                  maxLength={60}
+                  value={customTip}
+                  onChange={(e) => setCustomTip(e.target.value)}
+                  placeholder="e.g. 1x Revoked Playlist Rights"
+                  className="w-full bg-zinc-950/90 border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-400 transition-colors"
+                />
               </div>
             </div>
 
