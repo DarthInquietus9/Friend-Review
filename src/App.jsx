@@ -159,6 +159,13 @@ const STAMP_OPTIONS = [
   'AUDIT CERTIFIED',
 ];
 
+const NAV_TABS = [
+  { id: 'create', label: 'Review Friend', icon: Plus },
+  { id: 'kiosk', label: 'Rate', icon: Star },
+  { id: 'ledger', label: 'Feed', icon: Receipt },
+  { id: 'leaderboard', label: 'Rankings', icon: Trophy },
+];
+
 function getInitials(name = '') {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return 'FR';
@@ -1039,7 +1046,7 @@ export default function App() {
       <div className="min-h-screen bg-[#070908] text-zinc-100 flex flex-col items-center justify-center px-4 py-10 relative overflow-hidden selection:bg-emerald-500/30">
         <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-emerald-500/10 blur-3xl" />
 
-        <div className="w-full max-w-sm space-y-6 relative z-10">
+        <div className="w-full max-w-sm sm:max-w-md space-y-6 relative z-10">
           <div className="text-center space-y-2.5">
             <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500/25 to-zinc-900 border border-emerald-500/40 flex items-center justify-center mx-auto shadow-[0_0_30px_rgba(16,185,129,0.16)]">
               <ShieldCheck className="w-7 h-7 text-emerald-400" />
@@ -1053,7 +1060,7 @@ export default function App() {
             </p>
           </div>
 
-          <div className="bg-zinc-900/65 backdrop-blur-xl border border-white/[0.08] rounded-3xl p-5 space-y-4 shadow-2xl">
+          <div className="bg-zinc-900/65 backdrop-blur-xl border border-white/[0.08] rounded-3xl p-5 sm:p-6 space-y-4 shadow-2xl">
             <div className="grid grid-cols-2 bg-zinc-950/90 p-1 rounded-2xl border border-white/[0.06]">
               <button
                 type="button"
@@ -1180,85 +1187,110 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#070908] text-zinc-100 flex flex-col items-center relative overflow-x-clip selection:bg-emerald-500/30">
+    <div className="min-h-screen bg-[#070908] text-zinc-100 flex flex-col relative overflow-x-clip selection:bg-emerald-500/30">
       {/* Subtle Ambient Glow */}
-      <div className="pointer-events-none fixed -top-32 left-1/2 -translate-x-1/2 w-[30rem] h-72 rounded-full bg-emerald-500/[0.07] blur-3xl z-0" />
+      <div className="pointer-events-none fixed -top-32 left-1/2 -translate-x-1/2 w-[36rem] h-72 rounded-full bg-emerald-500/[0.07] blur-3xl z-0" />
 
       {/* Top App Bar */}
-      <header className="w-full max-w-md border-b border-white/[0.07] bg-[#070908]/85 backdrop-blur-xl sticky top-0 z-30 px-4 py-3 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-emerald-950/50 border border-emerald-400/30 flex items-center justify-center shrink-0">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+      <header className="w-full border-b border-white/[0.07] bg-[#070908]/85 backdrop-blur-xl sticky top-0 z-30">
+        <div className="w-full max-w-6xl mx-auto px-4 md:px-6 py-3 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-emerald-950/50 border border-emerald-400/30 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <h1 className="text-sm font-extrabold tracking-tight text-white truncate">
+                  FRIEND REVIEW
+                </h1>
+                {currentUser?.handle && (
+                  <span className="text-[10px] font-mono text-emerald-300/90 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded-full truncate">
+                    {currentUser.handle}
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-zinc-400 truncate">
+                {currentUser ? `Signed in as ${currentUser.displayName}` : 'Guest Kiosk Session'}
+              </p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <h1 className="text-sm font-extrabold tracking-tight text-white truncate">
-                FRIEND REVIEW
-              </h1>
-              {currentUser?.handle && (
-                <span className="text-[10px] font-mono text-emerald-300/90 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.2 rounded-full truncate">
-                  {currentUser.handle}
-                </span>
+
+          {/* Desktop Inline Nav */}
+          <nav className="hidden md:flex items-center gap-1 bg-zinc-900/75 p-1 rounded-2xl border border-white/[0.07]">
+            {NAV_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                    active
+                      ? 'text-emerald-400 bg-emerald-500/15 border border-emerald-500/25'
+                      : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <AuditBell
+              supabaseClient={supabase}
+              currentUserId={currentUser?.id}
+              refreshSignal={bellRefreshSignal}
+              onMarkReadSuccess={markReviewReadInState}
+              onSelectAudit={(row) => {
+                const matched = reviews.find((r) => r.id === row.id);
+                if (matched) {
+                  handleOpenReceipt({ ...matched, readAt: matched.readAt || new Date().toISOString() });
+                  setActiveTab('ledger');
+                }
+              }}
+            />
+
+            <div
+              title={`Cloud status: ${cloudStatus}`}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono border ${
+                cloudStatus === 'connected'
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                  : cloudStatus === 'syncing'
+                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
+                  : 'bg-zinc-900 border-zinc-800 text-zinc-400'
+              }`}
+            >
+              {cloudStatus === 'connected' ? (
+                <>
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <Cloud className="w-3 h-3" />
+                </>
+              ) : cloudStatus === 'syncing' ? (
+                <RotateCcw className="w-3 h-3 animate-spin" />
+              ) : (
+                <CloudOff className="w-3 h-3" />
               )}
             </div>
-            <p className="text-[11px] text-zinc-400 truncate">
-              {currentUser ? `Signed in as ${currentUser.displayName}` : 'Guest Kiosk Session'}
-            </p>
-          </div>
-        </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          <AuditBell
-            supabaseClient={supabase}
-            currentUserId={currentUser?.id}
-            refreshSignal={bellRefreshSignal}
-            onMarkReadSuccess={markReviewReadInState}
-            onSelectAudit={(row) => {
-              const matched = reviews.find((r) => r.id === row.id);
-              if (matched) {
-                handleOpenReceipt({ ...matched, readAt: matched.readAt || new Date().toISOString() });
-                setActiveTab('ledger');
-              }
-            }}
-          />
-
-          <div
-            title={`Cloud status: ${cloudStatus}`}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono border ${
-              cloudStatus === 'connected'
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                : cloudStatus === 'syncing'
-                ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
-                : 'bg-zinc-900 border-zinc-800 text-zinc-400'
-            }`}
-          >
-            {cloudStatus === 'connected' ? (
-              <>
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <Cloud className="w-3 h-3" />
-              </>
-            ) : cloudStatus === 'syncing' ? (
-              <RotateCcw className="w-3 h-3 animate-spin" />
-            ) : (
-              <CloudOff className="w-3 h-3" />
+            {currentUser && (
+              <button
+                type="button"
+                onClick={handleSignOut}
+                title="Sign Out"
+                className="p-2 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 active:scale-95 border border-white/[0.08] text-zinc-400 hover:text-white transition-all cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </button>
             )}
           </div>
-
-          {currentUser && (
-            <button
-              type="button"
-              onClick={handleSignOut}
-              title="Sign Out"
-              className="p-2 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 active:scale-95 border border-white/[0.08] text-zinc-400 hover:text-white transition-all cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-            </button>
-          )}
         </div>
       </header>
 
       {/* Main Content Container */}
-      <main className="w-full max-w-md flex-1 px-4 pt-5 pb-28 relative z-10">
+      <main className="w-full max-w-6xl mx-auto flex-1 px-4 md:px-6 pt-5 md:pt-7 pb-28 md:pb-12 relative z-10">
         {/* TAB 1: REVIEW A FRIEND */}
         {activeTab === 'create' && (
           <div className="space-y-6">
@@ -1266,331 +1298,377 @@ export default function App() {
               <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400">
                 New Audit Setup
               </span>
-              <h2 className="text-xl font-extrabold tracking-tight text-white">Review a Friend</h2>
-              <p className="text-xs text-zinc-400 leading-relaxed">
+              <h2 className="text-xl md:text-2xl font-extrabold tracking-tight text-white">
+                Review a Friend
+              </h2>
+              <p className="text-xs md:text-sm text-zinc-400 leading-relaxed">
                 Pick who is on the hot seat, lock in a vibe category, and tune the rubric.
               </p>
             </div>
 
-            {/* Who & Incident Surface */}
-            <div className="bg-zinc-900/55 border border-white/[0.08] rounded-3xl p-4 space-y-4">
-              <div className="space-y-2.5">
-                <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-                  <Users className="w-3.5 h-3.5 text-emerald-400" />
-                  Friend Being Reviewed
-                </label>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Left Column: Subject, Title, Category */}
+              <div className="lg:col-span-7 space-y-5">
+                <div className="bg-zinc-900/55 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-4">
+                  <div className="space-y-2.5">
+                    <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5 text-emerald-400" />
+                      Friend Being Reviewed
+                    </label>
 
-                {peerRoster.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {peerRoster.map((friend) => {
-                      const selected = sessionConfig.subjectId === friend.id;
+                    {peerRoster.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {peerRoster.map((friend) => {
+                          const selected = sessionConfig.subjectId === friend.id;
+                          return (
+                            <button
+                              key={friend.id}
+                              type="button"
+                              onClick={() => handleSelectFriend(friend)}
+                              className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all active:scale-95 cursor-pointer flex items-center gap-1.5 ${
+                                selected
+                                  ? 'bg-emerald-400 text-zinc-950 border-emerald-300 font-semibold shadow-[0_0_16px_rgba(52,211,153,0.25)]'
+                                  : 'bg-zinc-950/80 border-white/[0.08] text-zinc-300 hover:border-emerald-500/40'
+                              }`}
+                            >
+                              <span
+                                className={`w-4 h-4 rounded-full text-[9px] font-mono font-bold flex items-center justify-center ${
+                                  selected ? 'bg-zinc-950/20 text-zinc-950' : 'bg-zinc-800 text-zinc-300'
+                                }`}
+                              >
+                                {getInitials(friend.display_name)}
+                              </span>
+                              <span>{friend.display_name}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <input
+                      type="text"
+                      value={sessionConfig.subjectName}
+                      onChange={(e) => {
+                        if (subjectError) setSubjectError('');
+                        setSessionConfig({
+                          ...sessionConfig,
+                          subjectName: e.target.value,
+                          subjectId: null,
+                        });
+                      }}
+                      placeholder="Type any friend's name (e.g. Alex, Sam...)"
+                      className={`w-full bg-zinc-950/90 border rounded-2xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none transition-colors ${
+                        subjectError
+                          ? 'border-rose-500/70 focus:border-rose-400'
+                          : 'border-white/[0.08] focus:border-emerald-400'
+                      }`}
+                    />
+
+                    {subjectError && (
+                      <p className="text-xs text-rose-400 flex items-center gap-1.5">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span>{subjectError}</span>
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="border-t border-white/[0.06] pt-3.5 space-y-1.5">
+                    <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 block">
+                      Session / Incident Title
+                    </label>
+                    <input
+                      type="text"
+                      value={sessionConfig.title}
+                      onChange={(e) => setSessionConfig({ ...sessionConfig, title: e.target.value })}
+                      placeholder="e.g. Airport Dropoff at 5 AM"
+                      className="w-full bg-zinc-950/90 border border-white/[0.08] rounded-2xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-400 transition-colors"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                      Service Category
+                    </label>
+                    <span className="text-[11px] text-zinc-500">Tap to load rubric &amp; tips</span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {CATEGORIES.map((cat) => {
+                      const Icon = cat.icon;
+                      const active = sessionConfig.categoryId === cat.id;
                       return (
                         <button
-                          key={friend.id}
+                          key={cat.id}
                           type="button"
-                          onClick={() => handleSelectFriend(friend)}
-                          className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all active:scale-95 cursor-pointer flex items-center gap-1.5 ${
-                            selected
-                              ? 'bg-emerald-400 text-zinc-950 border-emerald-300 font-semibold shadow-[0_0_16px_rgba(52,211,153,0.25)]'
-                              : 'bg-zinc-950/80 border-white/[0.08] text-zinc-300 hover:border-emerald-500/40'
+                          onClick={() => handleSelectCategory(cat)}
+                          className={`flex items-center gap-2 px-3.5 py-2.5 rounded-2xl border text-xs font-semibold transition-all active:scale-[0.97] cursor-pointer ${
+                            active
+                              ? cat.activeGlow
+                              : 'bg-zinc-900/45 border-white/[0.07] text-zinc-300 hover:border-white/20 hover:bg-zinc-900/80'
                           }`}
                         >
-                          <span
-                            className={`w-4 h-4 rounded-full text-[9px] font-mono font-bold flex items-center justify-center ${
-                              selected ? 'bg-zinc-950/20 text-zinc-950' : 'bg-zinc-800 text-zinc-300'
-                            }`}
-                          >
-                            {getInitials(friend.display_name)}
-                          </span>
-                          <span>{friend.display_name}</span>
+                          <Icon className={`w-4 h-4 ${cat.color}`} />
+                          <span>{cat.label}</span>
                         </button>
                       );
                     })}
                   </div>
-                )}
-
-                <input
-                  type="text"
-                  value={sessionConfig.subjectName}
-                  onChange={(e) => {
-                    if (subjectError) setSubjectError('');
-                    setSessionConfig({
-                      ...sessionConfig,
-                      subjectName: e.target.value,
-                      subjectId: null,
-                    });
-                  }}
-                  placeholder="Type any friend's name (e.g. Alex, Sam...)"
-                  className={`w-full bg-zinc-950/90 border rounded-2xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none transition-colors ${
-                    subjectError
-                      ? 'border-rose-500/70 focus:border-rose-400'
-                      : 'border-white/[0.08] focus:border-emerald-400'
-                  }`}
-                />
-
-                {subjectError && (
-                  <p className="text-xs text-rose-400 flex items-center gap-1.5">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                    <span>{subjectError}</span>
-                  </p>
-                )}
+                </div>
               </div>
 
-              <div className="border-t border-white/[0.06] pt-3.5 space-y-1.5">
-                <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 block">
-                  Session / Incident Title
-                </label>
-                <input
-                  type="text"
-                  value={sessionConfig.title}
-                  onChange={(e) => setSessionConfig({ ...sessionConfig, title: e.target.value })}
-                  placeholder="e.g. Airport Dropoff at 5 AM"
-                  className="w-full bg-zinc-950/90 border border-white/[0.08] rounded-2xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-400 transition-colors"
-                />
-              </div>
-            </div>
-
-            {/* Category Selector */}
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                  Service Category
-                </label>
-                <span className="text-[11px] text-zinc-500">Tap to load rubric</span>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {CATEGORIES.map((cat) => {
-                  const Icon = cat.icon;
-                  const active = sessionConfig.categoryId === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => handleSelectCategory(cat)}
-                      className={`flex items-center gap-2 px-3.5 py-2.5 rounded-2xl border text-xs font-semibold transition-all active:scale-[0.97] cursor-pointer ${
-                        active
-                          ? cat.activeGlow
-                          : 'bg-zinc-900/45 border-white/[0.07] text-zinc-300 hover:border-white/20 hover:bg-zinc-900/80'
-                      }`}
-                    >
-                      <Icon className={`w-4 h-4 ${cat.color}`} />
-                      <span>{cat.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Custom Evaluation Rubric */}
-            <div className="space-y-3 bg-zinc-900/45 border border-dashed border-white/[0.12] rounded-3xl p-4">
-              <div className="flex items-center justify-between">
-                <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                  Evaluation Rubric
-                </label>
-                <span className="text-[11px] font-mono text-emerald-400">
-                  {sessionConfig.criteria.length} / 5 METRICS
-                </span>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {sessionConfig.criteria.map((item) => (
-                  <div
-                    key={item}
-                    className="inline-flex items-center gap-2 bg-zinc-950/90 border border-white/[0.08] rounded-full pl-3.5 pr-2.5 py-1.5 text-xs text-zinc-200"
-                  >
-                    <span>{item}</span>
-                    {sessionConfig.criteria.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveCriterion(item)}
-                        title={`Remove ${item}`}
-                        className="text-zinc-500 hover:text-rose-400 transition-colors cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-
-              {sessionConfig.criteria.length < 5 && (
-                <form onSubmit={handleAddCriterion} className="flex gap-2 pt-1">
-                  <input
-                    type="text"
-                    value={newCriterion}
-                    onChange={(e) => setNewCriterion(e.target.value)}
-                    placeholder="Add metric (e.g. Snack Availability)"
-                    className="flex-1 bg-zinc-950/90 border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-400 transition-colors"
-                  />
-                  <button
-                    type="submit"
-                    className="bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-100 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    Add
-                  </button>
-                </form>
-              )}
-            </div>
-
-            {/* Primary Actions */}
-            <div className="space-y-2.5 pt-1">
-              <button
-                type="button"
-                onClick={launchKiosk}
-                className="w-full bg-gradient-to-r from-emerald-400 to-teal-300 hover:brightness-105 active:scale-[0.98] text-zinc-950 font-extrabold py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 transition-all shadow-[0_10px_28px_rgba(52,211,153,0.22)] cursor-pointer"
-              >
-                <span>Start Friend Evaluation</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={handleCopyShareLink}
-                className="w-full bg-zinc-900/70 hover:bg-zinc-800/90 active:scale-[0.99] border border-white/[0.08] text-zinc-200 font-medium py-3 px-4 rounded-2xl flex items-center justify-center gap-2 text-xs transition-all cursor-pointer"
-              >
-                {copiedLink ? (
-                  <>
-                    <Check className="w-4 h-4 text-emerald-400" />
-                    <span className="text-emerald-400 font-semibold">
-                      Shareable Audit Link Copied!
+              {/* Right Column: Rubric + Actions */}
+              <div className="lg:col-span-5 space-y-5 lg:sticky lg:top-20">
+                <div className="space-y-3 bg-zinc-900/45 border border-dashed border-white/[0.12] rounded-3xl p-4 sm:p-5">
+                  <div className="flex items-center justify-between">
+                    <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                      Evaluation Rubric
+                    </label>
+                    <span className="text-[11px] font-mono text-emerald-400">
+                      {sessionConfig.criteria.length} / 5 METRICS
                     </span>
-                  </>
-                ) : (
-                  <>
-                    <Share2 className="w-4 h-4 text-zinc-400" />
-                    <span>Copy Group Voting Link for This Friend</span>
-                  </>
-                )}
-              </button>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {sessionConfig.criteria.map((item) => (
+                      <div
+                        key={item}
+                        className="inline-flex items-center gap-2 bg-zinc-950/90 border border-white/[0.08] rounded-full pl-3.5 pr-2.5 py-1.5 text-xs text-zinc-200"
+                      >
+                        <span>{item}</span>
+                        {sessionConfig.criteria.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveCriterion(item)}
+                            title={`Remove ${item}`}
+                            className="text-zinc-500 hover:text-rose-400 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  {sessionConfig.criteria.length < 5 && (
+                    <form onSubmit={handleAddCriterion} className="flex gap-2 pt-1">
+                      <input
+                        type="text"
+                        value={newCriterion}
+                        onChange={(e) => setNewCriterion(e.target.value)}
+                        placeholder="Add metric (e.g. Snack Availability)"
+                        className="flex-1 bg-zinc-950/90 border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-400 transition-colors"
+                      />
+                      <button
+                        type="submit"
+                        className="bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-100 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Add
+                      </button>
+                    </form>
+                  )}
+                </div>
+
+                <div className="space-y-2.5">
+                  <button
+                    type="button"
+                    onClick={launchKiosk}
+                    className="w-full bg-gradient-to-r from-emerald-400 to-teal-300 hover:brightness-105 active:scale-[0.98] text-zinc-950 font-extrabold py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 transition-all shadow-[0_10px_28px_rgba(52,211,153,0.22)] cursor-pointer"
+                  >
+                    <span>Start Friend Evaluation</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleCopyShareLink}
+                    className="w-full bg-zinc-900/70 hover:bg-zinc-800/90 active:scale-[0.99] border border-white/[0.08] text-zinc-200 font-medium py-3 px-4 rounded-2xl flex items-center justify-center gap-2 text-xs transition-all cursor-pointer"
+                  >
+                    {copiedLink ? (
+                      <>
+                        <Check className="w-4 h-4 text-emerald-400" />
+                        <span className="text-emerald-400 font-semibold">
+                          Shareable Audit Link Copied!
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Share2 className="w-4 h-4 text-zinc-400" />
+                        <span>Copy Group Voting Link for This Friend</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         )}
 
         {/* TAB 2: EVALUATION TERMINAL */}
         {activeTab === 'kiosk' && (
-          <form onSubmit={handleCompleteReview} className="space-y-5">
-            <div className="relative overflow-hidden bg-gradient-to-br from-zinc-900 via-zinc-900/90 to-emerald-950/30 border border-white/[0.09] rounded-3xl p-4 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400">
-                  PEER PERFORMANCE AUDIT
-                </span>
-                <h2 className="text-lg font-extrabold text-white mt-0.5 truncate">
-                  {sessionConfig.subjectName || 'Unnamed Friend'}
-                </h2>
-                <p className="text-xs text-zinc-400 truncate">
-                  {sessionConfig.title} · {currentCategory.label}
+          <form
+            onSubmit={handleCompleteReview}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+          >
+            {/* Left Column: Header, Stars, Rubric */}
+            <div className="lg:col-span-7 space-y-5">
+              <div className="relative overflow-hidden bg-gradient-to-br from-zinc-900 via-zinc-900/90 to-emerald-950/30 border border-white/[0.09] rounded-3xl p-4 sm:p-5 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400">
+                    PEER PERFORMANCE AUDIT
+                  </span>
+                  <h2 className="text-lg sm:text-xl font-extrabold text-white mt-0.5 truncate">
+                    {sessionConfig.subjectName || 'Unnamed Friend'}
+                  </h2>
+                  <p className="text-xs text-zinc-400 truncate">
+                    {sessionConfig.title} · {currentCategory.label}
+                  </p>
+                </div>
+                <div className={`p-3.5 rounded-2xl border shrink-0 ${currentCategory.badgeBg}`}>
+                  <currentCategory.icon className="w-5 h-5" />
+                </div>
+              </div>
+
+              {!sessionConfig.subjectName.trim() && (
+                <div className="space-y-1.5 bg-amber-500/5 border border-amber-500/25 rounded-2xl p-3.5">
+                  <label className="text-xs font-mono uppercase tracking-wider text-amber-400 block">
+                    Who are you reviewing?
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={sessionConfig.subjectName}
+                    onChange={(e) =>
+                      setSessionConfig({
+                        ...sessionConfig,
+                        subjectName: e.target.value,
+                        subjectId: null,
+                      })
+                    }
+                    placeholder="Enter friend's name"
+                    className="w-full bg-zinc-950 border border-amber-500/35 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-400"
+                  />
+                </div>
+              )}
+
+              {/* Overall Star Rating */}
+              <div className="bg-zinc-900/55 border border-white/[0.08] rounded-3xl p-5 sm:p-6 text-center space-y-3">
+                <div className="flex items-center justify-center gap-2 flex-wrap">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                    Overall Verdict on {sessionConfig.subjectName || 'Friend'}
+                  </span>
+                  <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">
+                    {overallStars}.0 / 5.0
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-center gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setOverallStars(star)}
+                      className="p-1.5 transition-transform hover:scale-110 active:scale-90 cursor-pointer"
+                    >
+                      <Star
+                        className={`w-9 h-9 transition-all ${
+                          star <= overallStars
+                            ? 'fill-amber-400 text-amber-400 drop-shadow-[0_0_10px_rgba(251,191,36,0.4)]'
+                            : 'text-zinc-700'
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs font-semibold text-amber-300 min-h-[18px]">
+                  {STAR_LABELS[overallStars]}
                 </p>
               </div>
-              <div className={`p-3.5 rounded-2xl border shrink-0 ${currentCategory.badgeBg}`}>
-                <currentCategory.icon className="w-5 h-5" />
-              </div>
-            </div>
 
-            {!sessionConfig.subjectName.trim() && (
-              <div className="space-y-1.5 bg-amber-500/5 border border-amber-500/25 rounded-2xl p-3.5">
-                <label className="text-xs font-mono uppercase tracking-wider text-amber-400 block">
-                  Who are you reviewing?
+              {/* Per-Criterion Breakdown */}
+              <div className="bg-zinc-900/55 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-3.5">
+                <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 block">
+                  Itemized Rubric
                 </label>
-                <input
-                  type="text"
-                  required
-                  value={sessionConfig.subjectName}
-                  onChange={(e) =>
-                    setSessionConfig({ ...sessionConfig, subjectName: e.target.value, subjectId: null })
-                  }
-                  placeholder="Enter friend's name"
-                  className="w-full bg-zinc-950 border border-amber-500/35 rounded-xl px-3 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-400"
-                />
+                {sessionConfig.criteria.map((criterion) => {
+                  const score = criteriaScores[criterion] || 5;
+                  return (
+                    <div
+                      key={criterion}
+                      className="flex items-center justify-between gap-2 py-1.5 border-b last:border-b-0 border-white/[0.05]"
+                    >
+                      <span className="text-xs sm:text-sm text-zinc-200 font-medium">{criterion}</span>
+                      <div className="flex items-center gap-1">
+                        {[1, 2, 3, 4, 5].map((val) => (
+                          <button
+                            key={val}
+                            type="button"
+                            onClick={() =>
+                              setCriteriaScores((prev) => ({ ...prev, [criterion]: val }))
+                            }
+                            className={`w-7 h-7 rounded-lg text-xs font-mono font-bold transition-all active:scale-90 cursor-pointer ${
+                              val <= score
+                                ? 'bg-emerald-400/20 text-emerald-300 border border-emerald-400/50'
+                                : 'bg-zinc-950 text-zinc-600 border border-white/[0.06]'
+                            }`}
+                          >
+                            {val}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            )}
-
-            {/* Overall Star Rating */}
-            <div className="bg-zinc-900/55 border border-white/[0.08] rounded-3xl p-5 text-center space-y-3">
-              <div className="flex items-center justify-center gap-2">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                  Overall Verdict on {sessionConfig.subjectName || 'Friend'}
-                </span>
-                <span className="text-xs font-mono font-bold px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">
-                  {overallStars}.0 / 5.0
-                </span>
-              </div>
-
-              <div className="flex items-center justify-center gap-2">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    type="button"
-                    onClick={() => setOverallStars(star)}
-                    className="p-1.5 transition-transform hover:scale-110 active:scale-90 cursor-pointer"
-                  >
-                    <Star
-                      className={`w-9 h-9 transition-all ${
-                        star <= overallStars
-                          ? 'fill-amber-400 text-amber-400 drop-shadow-[0_0_10px_rgba(251,191,36,0.4)]'
-                          : 'text-zinc-700'
-                      }`}
-                    />
-                  </button>
-                ))}
-              </div>
-              <p className="text-xs font-semibold text-amber-300 min-h-[18px]">
-                {STAR_LABELS[overallStars]}
-              </p>
             </div>
 
-            {/* Per-Criterion Breakdown */}
-            <div className="bg-zinc-900/55 border border-white/[0.08] rounded-3xl p-4 space-y-3.5">
-              <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 block">
-                Itemized Rubric
-              </label>
-              {sessionConfig.criteria.map((criterion) => {
-                const score = criteriaScores[criterion] || 5;
-                return (
-                  <div
-                    key={criterion}
-                    className="flex items-center justify-between gap-2 py-1 border-b last:border-b-0 border-white/[0.05]"
-                  >
-                    <span className="text-xs text-zinc-200 font-medium">{criterion}</span>
-                    <div className="flex items-center gap-1">
-                      {[1, 2, 3, 4, 5].map((val) => (
-                        <button
-                          key={val}
-                          type="button"
-                          onClick={() =>
-                            setCriteriaScores((prev) => ({ ...prev, [criterion]: val }))
-                          }
-                          className={`w-7 h-7 rounded-lg text-xs font-mono font-bold transition-all active:scale-90 cursor-pointer ${
-                            val <= score
-                              ? 'bg-emerald-400/20 text-emerald-300 border border-emerald-400/50'
-                              : 'bg-zinc-950 text-zinc-600 border border-white/[0.06]'
-                          }`}
-                        >
-                          {val}
-                        </button>
-                      ))}
+            {/* Right Column: Tips, Proof, Remarks, Publish */}
+            <div className="lg:col-span-5 space-y-5">
+              {/* Expanded Gratuity Selector */}
+              <div className="bg-zinc-900/55 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-3.5">
+                <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
+                  <Gift className="w-3.5 h-3.5 text-emerald-400" />
+                  Complimentary Tip / Tribute Awarded
+                </label>
+
+                {activeCategoryTips.length > 0 && (
+                  <div className="space-y-1.5">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-400/90 block">
+                      {currentCategory.shortLabel} Specials
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {activeCategoryTips.map((tip) => {
+                        const active = !customTip.trim() && selectedTip === tip;
+                        return (
+                          <button
+                            key={tip}
+                            type="button"
+                            onClick={() => {
+                              setSelectedTip(tip);
+                              setCustomTip('');
+                            }}
+                            className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all active:scale-95 cursor-pointer ${
+                              active
+                                ? 'bg-emerald-400/20 border-emerald-400/70 text-emerald-200 shadow-[0_0_12px_rgba(52,211,153,0.16)]'
+                                : 'bg-zinc-950/70 border-emerald-500/20 text-zinc-300 hover:border-emerald-400/40'
+                            }`}
+                          >
+                            {tip}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
-                );
-              })}
-            </div>
+                )}
 
-            {/* Expanded Gratuity Selector */}
-            <div className="bg-zinc-900/55 border border-white/[0.08] rounded-3xl p-4 space-y-3.5">
-              <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
-                <Gift className="w-3.5 h-3.5 text-emerald-400" />
-                Complimentary Tip / Tribute Awarded
-              </label>
-
-              {/* Category Specials */}
-              {activeCategoryTips.length > 0 && (
                 <div className="space-y-1.5">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-400/90 block">
-                    {currentCategory.shortLabel} Specials
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 block">
+                    General Tributes
                   </span>
                   <div className="flex flex-wrap gap-1.5">
-                    {activeCategoryTips.map((tip) => {
+                    {GENERAL_TIPS.map((tip) => {
                       const active = !customTip.trim() && selectedTip === tip;
                       return (
                         <button
@@ -1602,8 +1680,8 @@ export default function App() {
                           }}
                           className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all active:scale-95 cursor-pointer ${
                             active
-                              ? 'bg-emerald-400/20 border-emerald-400/70 text-emerald-200 shadow-[0_0_12px_rgba(52,211,153,0.16)]'
-                              : 'bg-zinc-950/70 border-emerald-500/20 text-zinc-300 hover:border-emerald-400/40'
+                              ? 'bg-emerald-400/20 border-emerald-400/60 text-emerald-200'
+                              : 'bg-zinc-950/50 border-white/[0.07] text-zinc-400 hover:text-zinc-200'
                           }`}
                         >
                           {tip}
@@ -1612,193 +1690,166 @@ export default function App() {
                     })}
                   </div>
                 </div>
-              )}
 
-              {/* General Tributes */}
-              <div className="space-y-1.5">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 block">
-                  General Tributes
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {GENERAL_TIPS.map((tip) => {
-                    const active = !customTip.trim() && selectedTip === tip;
-                    return (
-                      <button
-                        key={tip}
-                        type="button"
-                        onClick={() => {
-                          setSelectedTip(tip);
-                          setCustomTip('');
-                        }}
-                        className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all active:scale-95 cursor-pointer ${
-                          active
-                            ? 'bg-emerald-400/20 border-emerald-400/60 text-emerald-200'
-                            : 'bg-zinc-950/50 border-white/[0.07] text-zinc-400 hover:text-zinc-200'
-                        }`}
-                      >
-                        {tip}
-                      </button>
-                    );
-                  })}
+                <div className="pt-1 border-t border-white/[0.06] space-y-1.5">
+                  <label className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 block">
+                    Or Write a Custom Joke Tip
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={60}
+                    value={customTip}
+                    onChange={(e) => setCustomTip(e.target.value)}
+                    placeholder="e.g. 1x Revoked Playlist Rights"
+                    className="w-full bg-zinc-950/90 border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-400 transition-colors"
+                  />
                 </div>
               </div>
 
-              {/* Emergency Custom One-Liner Tip */}
-              <div className="pt-1 border-t border-white/[0.06] space-y-1.5">
-                <label className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 block">
-                  Or Write a Custom Joke Tip
-                </label>
-                <input
-                  type="text"
-                  maxLength={60}
-                  value={customTip}
-                  onChange={(e) => setCustomTip(e.target.value)}
-                  placeholder="e.g. 1x Revoked Playlist Rights"
-                  className="w-full bg-zinc-950/90 border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-400 transition-colors"
-                />
-              </div>
-            </div>
-
-            {/* Proof Verification */}
-            <div className="bg-zinc-900/55 border border-white/[0.08] rounded-3xl p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                  Proof of Audit
-                </label>
-                <div className="flex bg-zinc-950 p-0.5 rounded-xl border border-white/[0.08]">
-                  <button
-                    type="button"
-                    onClick={() => setProofMode('stamp')}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
-                      proofMode === 'stamp' ? 'bg-zinc-800 text-white' : 'text-zinc-500'
-                    }`}
-                  >
-                    <Stamp className="w-3 h-3" />
-                    Stamp
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setProofMode('photo')}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
-                      proofMode === 'photo' ? 'bg-zinc-800 text-white' : 'text-zinc-500'
-                    }`}
-                  >
-                    <Camera className="w-3 h-3" />
-                    Snapshot
-                  </button>
-                </div>
-              </div>
-
-              {proofMode === 'stamp' ? (
-                <div className="grid grid-cols-2 gap-2">
-                  {STAMP_OPTIONS.map((stamp) => (
+              {/* Proof Verification */}
+              <div className="bg-zinc-900/55 border border-white/[0.08] rounded-3xl p-4 sm:p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                    Proof of Audit
+                  </label>
+                  <div className="flex bg-zinc-950 p-0.5 rounded-xl border border-white/[0.08]">
                     <button
-                      key={stamp}
                       type="button"
-                      onClick={() => setSelectedStamp(stamp)}
-                      className={`p-2.5 rounded-2xl border text-[10px] font-mono font-semibold tracking-wider text-center transition-all active:scale-[0.98] cursor-pointer ${
-                        selectedStamp === stamp
-                          ? 'bg-emerald-500/15 border-emerald-400/60 text-emerald-300'
-                          : 'bg-zinc-950/80 border-white/[0.06] text-zinc-500 hover:text-zinc-300'
+                      onClick={() => setProofMode('stamp')}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
+                        proofMode === 'stamp' ? 'bg-zinc-800 text-white' : 'text-zinc-500'
                       }`}
                     >
-                      {stamp}
+                      <Stamp className="w-3 h-3" />
+                      Stamp
                     </button>
-                  ))}
+                    <button
+                      type="button"
+                      onClick={() => setProofMode('photo')}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
+                        proofMode === 'photo' ? 'bg-zinc-800 text-white' : 'text-zinc-500'
+                      }`}
+                    >
+                      <Camera className="w-3 h-3" />
+                      Snapshot
+                    </button>
+                  </div>
                 </div>
-              ) : (
-                <div className="space-y-2">
-                  <label className="flex flex-col items-center justify-center border border-dashed border-zinc-700 hover:border-emerald-400/60 rounded-2xl p-4 bg-zinc-950/80 cursor-pointer transition-colors">
-                    <Camera className="w-5 h-5 text-emerald-400 mb-1" />
-                    <span className="text-xs font-medium text-zinc-200">
-                      {proofPhoto ? 'Replace Snapshot' : 'Tap to Capture / Upload Snapshot'}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      capture="environment"
-                      onChange={handlePhotoUpload}
-                      className="hidden"
-                    />
-                  </label>
-                  {proofPhoto && (
-                    <img
-                      src={proofPhoto}
-                      alt="Verification snapshot"
-                      className="w-full h-36 object-cover rounded-2xl border border-white/[0.08]"
-                    />
-                  )}
-                </div>
-              )}
-            </div>
 
-            {/* Optional Remarks */}
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 block">
-                Official Remarks (Optional)
-              </label>
-              <textarea
-                rows={2}
-                value={comment}
-                onChange={(e) => setComment(e.target.value)}
-                placeholder="Document any heroic saves, questionable driving, or clutch moments..."
-                className="w-full bg-zinc-900/70 border border-white/[0.08] rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-400 transition-colors"
-              />
-            </div>
+                {proofMode === 'stamp' ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    {STAMP_OPTIONS.map((stamp) => (
+                      <button
+                        key={stamp}
+                        type="button"
+                        onClick={() => setSelectedStamp(stamp)}
+                        className={`p-2.5 rounded-2xl border text-[10px] font-mono font-semibold tracking-wider text-center transition-all active:scale-[0.98] cursor-pointer ${
+                          selectedStamp === stamp
+                            ? 'bg-emerald-500/15 border-emerald-400/60 text-emerald-300'
+                            : 'bg-zinc-950/80 border-white/[0.06] text-zinc-500 hover:text-zinc-300'
+                        }`}
+                      >
+                        {stamp}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <label className="flex flex-col items-center justify-center border border-dashed border-zinc-700 hover:border-emerald-400/60 rounded-2xl p-4 bg-zinc-950/80 cursor-pointer transition-colors">
+                      <Camera className="w-5 h-5 text-emerald-400 mb-1" />
+                      <span className="text-xs font-medium text-zinc-200">
+                        {proofPhoto ? 'Replace Snapshot' : 'Tap to Capture / Upload Snapshot'}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        onChange={handlePhotoUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    {proofPhoto && (
+                      <img
+                        src={proofPhoto}
+                        alt="Verification snapshot"
+                        className="w-full h-36 object-cover rounded-2xl border border-white/[0.08]"
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
 
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full bg-gradient-to-r from-emerald-400 to-teal-300 hover:brightness-105 active:scale-[0.98] disabled:opacity-60 text-zinc-950 font-extrabold py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 transition-all shadow-[0_10px_28px_rgba(52,211,153,0.22)] cursor-pointer"
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>{isSubmitting ? 'Publishing Receipt...' : 'Publish Friend Review'}</span>
-            </button>
+              {/* Optional Remarks */}
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 block">
+                  Official Remarks (Optional)
+                </label>
+                <textarea
+                  rows={2}
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  placeholder="Document any heroic saves, questionable driving, or clutch moments..."
+                  className="w-full bg-zinc-900/70 border border-white/[0.08] rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-400 transition-colors"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full bg-gradient-to-r from-emerald-400 to-teal-300 hover:brightness-105 active:scale-[0.98] disabled:opacity-60 text-zinc-950 font-extrabold py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 transition-all shadow-[0_10px_28px_rgba(52,211,153,0.22)] cursor-pointer"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>{isSubmitting ? 'Publishing Receipt...' : 'Publish Friend Review'}</span>
+              </button>
+            </div>
           </form>
         )}
 
         {/* TAB 3: AUDIT FEED */}
         {activeTab === 'ledger' && (
-          <div className="space-y-4">
-            <div className="flex items-end justify-between">
+          <div className="space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
               <div>
                 <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400">
                   Live Receipt Stream
                 </span>
-                <h2 className="text-xl font-extrabold tracking-tight text-white">
+                <h2 className="text-xl md:text-2xl font-extrabold tracking-tight text-white">
                   Friend Audit Feed
                 </h2>
               </div>
-              <span className="text-xs font-mono text-zinc-400">
-                {filteredReviews.length} {filteredReviews.length === 1 ? 'receipt' : 'receipts'}
-              </span>
+
+              <div className="flex items-center gap-3">
+                {currentUser && (
+                  <div className="flex gap-1 bg-zinc-900/75 p-1 rounded-2xl border border-white/[0.08]">
+                    {[
+                      { id: 'all', label: 'All Feed' },
+                      { id: 'about_me', label: 'About Me' },
+                      { id: 'by_me', label: 'By Me' },
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setLedgerFilter(tab.id)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                          ledgerFilter === tab.id
+                            ? 'bg-zinc-800 text-white shadow-sm'
+                            : 'text-zinc-500 hover:text-zinc-300'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <span className="text-xs font-mono text-zinc-400 shrink-0">
+                  {filteredReviews.length} {filteredReviews.length === 1 ? 'receipt' : 'receipts'}
+                </span>
+              </div>
             </div>
 
-            {currentUser && (
-              <div className="flex gap-1.5 bg-zinc-900/75 p-1 rounded-2xl border border-white/[0.08]">
-                {[
-                  { id: 'all', label: 'All Feed' },
-                  { id: 'about_me', label: 'About Me' },
-                  { id: 'by_me', label: 'By Me' },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setLedgerFilter(tab.id)}
-                    className={`flex-1 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                      ledgerFilter === tab.id
-                        ? 'bg-zinc-800 text-white shadow-sm'
-                        : 'text-zinc-500 hover:text-zinc-300'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-            )}
-
             {filteredReviews.length === 0 ? (
-              <div className="bg-zinc-900/45 border border-dashed border-white/[0.12] rounded-3xl p-8 text-center space-y-3">
+              <div className="bg-zinc-900/45 border border-dashed border-white/[0.12] rounded-3xl p-10 text-center space-y-3 max-w-md mx-auto">
                 <Receipt className="w-8 h-8 text-zinc-600 mx-auto" />
                 <p className="text-sm font-bold text-zinc-200">No Audits Found</p>
                 <p className="text-xs text-zinc-500">
@@ -1813,7 +1864,7 @@ export default function App() {
                 </button>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {filteredReviews.map((rev) => {
                   const isUnreadForCurrentUser =
                     !rev.readAt &&
@@ -1826,68 +1877,70 @@ export default function App() {
                       key={rev.id}
                       type="button"
                       onClick={() => handleOpenReceipt(rev)}
-                      className="w-full text-left bg-zinc-900/60 hover:bg-zinc-900 active:scale-[0.99] border border-white/[0.08] hover:border-emerald-500/35 rounded-3xl p-4 transition-all space-y-3 cursor-pointer"
+                      className="w-full text-left bg-zinc-900/60 hover:bg-zinc-900 active:scale-[0.99] border border-white/[0.08] hover:border-emerald-500/35 rounded-3xl p-4 transition-all flex flex-col justify-between gap-3 cursor-pointer"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-9 h-9 rounded-2xl bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 font-mono text-xs font-bold flex items-center justify-center shrink-0">
-                            {getInitials(rev.subjectName)}
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-xs font-bold text-white truncate">
-                                {rev.subjectName}
-                              </span>
-                              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.05] text-zinc-300 border border-white/[0.08]">
-                                {rev.category}
-                              </span>
+                      <div className="space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-9 h-9 rounded-2xl bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                              {getInitials(rev.subjectName)}
                             </div>
-                            <p className="text-[11px] text-zinc-400 flex items-center gap-1.5 mt-0.5">
-                              <span>by {rev.reviewerName}</span>
-                              <span>·</span>
-                              <span className="inline-flex items-center gap-0.5 text-zinc-500">
-                                <Clock className="w-3 h-3" />
-                                {rev.timestamp}
-                              </span>
-                            </p>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-xs font-bold text-white truncate">
+                                  {rev.subjectName}
+                                </span>
+                                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.05] text-zinc-300 border border-white/[0.08]">
+                                  {rev.category}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-zinc-400 flex items-center gap-1.5 mt-0.5">
+                                <span>by {rev.reviewerName}</span>
+                                <span>·</span>
+                                <span className="inline-flex items-center gap-0.5 text-zinc-500">
+                                  <Clock className="w-3 h-3" />
+                                  {rev.timestamp}
+                                </span>
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1 bg-amber-400/10 border border-amber-400/25 px-2.5 py-1 rounded-full shrink-0">
+                            <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                            <span className="text-xs font-extrabold text-amber-300">
+                              {rev.overallStars}.0
+                            </span>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-1 bg-amber-400/10 border border-amber-400/25 px-2.5 py-1 rounded-full shrink-0">
-                          <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                          <span className="text-xs font-extrabold text-amber-300">
-                            {rev.overallStars}.0
-                          </span>
+                        <div className="pl-11 space-y-2">
+                          <h3 className="text-sm font-bold text-zinc-100">{rev.sessionTitle}</h3>
+
+                          {rev.comment && (
+                            <p className="text-xs text-zinc-300 italic bg-zinc-950/75 px-3 py-2 rounded-2xl border border-white/[0.06]">
+                              &ldquo;{rev.comment}&rdquo;
+                            </p>
+                          )}
                         </div>
                       </div>
 
-                      <div className="pl-11 space-y-2">
-                        <h3 className="text-sm font-bold text-zinc-100">{rev.sessionTitle}</h3>
-
-                        {rev.comment && (
-                          <p className="text-xs text-zinc-300 italic bg-zinc-950/75 px-3 py-2 rounded-2xl border border-white/[0.06]">
-                            &ldquo;{rev.comment}&rdquo;
-                          </p>
-                        )}
-
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-mono">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-emerald-400">✓ {rev.proofStamp}</span>
-                            {rev.tip && rev.tip !== 'None ($0.00)' && (
-                              <span className="text-amber-300/90 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full text-[10px]">
-                                {rev.tip}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2">
-                            {isUnreadForCurrentUser && (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-mono text-rose-300 bg-rose-500/15 border border-rose-500/30 px-1.5 py-0.5 rounded-full">
-                                <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
-                                NEW
-                              </span>
-                            )}
-                            <span className="text-zinc-500 underline">#{rev.id}</span>
-                          </div>
+                      <div className="pl-11 flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-mono">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-emerald-400">✓ {rev.proofStamp}</span>
+                          {rev.tip && rev.tip !== 'None ($0.00)' && (
+                            <span className="text-amber-300/90 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full text-[10px]">
+                              {rev.tip}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {isUnreadForCurrentUser && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-mono text-rose-300 bg-rose-500/15 border border-rose-500/30 px-1.5 py-0.5 rounded-full">
+                              <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
+                              NEW
+                            </span>
+                          )}
+                          <span className="text-zinc-500 underline">#{rev.id}</span>
                         </div>
                       </div>
                     </button>
@@ -1900,21 +1953,21 @@ export default function App() {
 
         {/* TAB 4: SQUAD LEADERBOARD */}
         {activeTab === 'leaderboard' && (
-          <div className="space-y-5">
+          <div className="space-y-5 max-w-4xl">
             <div>
               <span className="text-[10px] font-mono uppercase tracking-widest text-amber-400">
                 Hall of Accountability
               </span>
-              <h2 className="text-xl font-extrabold tracking-tight text-white">
+              <h2 className="text-xl md:text-2xl font-extrabold tracking-tight text-white">
                 Squad Leaderboard
               </h2>
-              <p className="text-xs text-zinc-400 mt-0.5">
+              <p className="text-xs md:text-sm text-zinc-400 mt-0.5">
                 Friends ranked by verified average rating and audit volume
               </p>
             </div>
 
             {leaderboard.length === 0 ? (
-              <div className="bg-zinc-900/45 border border-dashed border-white/[0.12] rounded-3xl p-8 text-center space-y-2">
+              <div className="bg-zinc-900/45 border border-dashed border-white/[0.12] rounded-3xl p-8 text-center space-y-2 max-w-md">
                 <Trophy className="w-8 h-8 text-zinc-600 mx-auto" />
                 <p className="text-sm font-bold text-zinc-200">Rankings Unclaimed</p>
                 <p className="text-xs text-zinc-500">
@@ -1922,7 +1975,7 @@ export default function App() {
                 </p>
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {leaderboard.map((person, index) => {
                   const isFirst = index === 0;
                   return (
@@ -2072,15 +2125,10 @@ export default function App() {
         </div>
       )}
 
-      {/* Bottom Navigation Bar */}
-      <nav className="fixed bottom-0 inset-x-0 z-30 bg-[#070908]/92 backdrop-blur-xl border-t border-white/[0.08] flex justify-center">
+      {/* Mobile Bottom Navigation Bar */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#070908]/92 backdrop-blur-xl border-t border-white/[0.08] flex justify-center">
         <div className="w-full max-w-md grid grid-cols-4 py-2 px-2">
-          {[
-            { id: 'create', label: 'Review Friend', icon: Plus },
-            { id: 'kiosk', label: 'Rate', icon: Star },
-            { id: 'ledger', label: 'Feed', icon: Receipt },
-            { id: 'leaderboard', label: 'Rankings', icon: Trophy },
-          ].map((tab) => {
+          {NAV_TABS.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
